@@ -387,7 +387,21 @@ def plan(defaults, chart, config, endpoints, unrelated, preserve_primary=False):
     for name in retained_redirects:
         if enabled(ports[name]):
             set_exposure(overrides.setdefault(name, {}), True, modern)
+    # expose=false removes Service exposure, NOT the static entrypoint socket.
+    # A scheme change can leave eva-h-N and eva-s-N both binding :N. Remove
+    # only a canonical, obsolete EVA listener from this HCC when its socket
+    # collides. Live EVA routers are verified/patched before the HCC write;
+    # unrelated routers, retained redirects and inherited listeners stay intact.
     resulting = merge(inherited, updated)
+    removable = (owned_entries & eva_entrypoints(ports)) - owned_names - retained_redirects
+    for name in sorted(removable):
+        item = resulting["ports"][name]
+        collision = any(other_name != name and item.get("port") == other.get("port")
+                        for other_name, other in resulting["ports"].items())
+        if (collision and name in overrides and name not in inherited["ports"]
+                and not enabled(item)):
+            del overrides[name]
+            del resulting["ports"][name]
     expected = {}
     bound = {}
     for name, item in resulting["ports"].items():
@@ -398,7 +412,8 @@ def plan(defaults, chart, config, endpoints, unrelated, preserve_primary=False):
             expected[name] = {"port": number, "targetPort": item.get("targetPort") or name, "protocol": item.get("protocol", "TCP")}
         container_port = item.get("port")
         for other_name, other in resulting["ports"].items():
-            require(other_name == name or not container_port or container_port != other.get("port"), "Conflicting Traefik container entrypoint ports")
+            require(other_name == name or not container_port or container_port != other.get("port"),
+                    f"Conflicting Traefik container entrypoint ports: {name} and {other_name} bind {container_port}")
     if scoped_unrelated:
         require(all(resulting["ports"][name] == ports[name] for name in protected),
                 "Unrelated Traefik router listener configuration must remain unchanged")

@@ -36,7 +36,7 @@ def inventory():
     for row in rows(output):
         if len(row) != 5 or not row[0].isdigit() or not re.fullmatch(r"GPU-[a-zA-Z0-9-]+", row[1]):
             raise PreparationError("Cannot parse NVIDIA GPU inventory")
-        result.append(dict(zip(("index", "uuid", "name", "mode", "display"), row)))
+        result.append(dict(zip(("index", "uuid", "name", "mode", "display"), row, strict=True)))
     if not result:
         raise PreparationError("nvidia-smi reported no GPUs")
     return result

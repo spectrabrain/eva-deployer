@@ -252,8 +252,8 @@ class Transition:
         else:
             raise UnsafeTransition("Unsupported license storage.")
         db_pod = self.get("pod", self.pod)
-        require(db_pod and db_pod.get("spec", {}).get("nodeName"),
-                "Cannot place license reader on the verified MySQL node.")
+        if db_pod is None or not db_pod.get("spec", {}).get("nodeName"):
+            raise UnsafeTransition("Cannot place license reader on the verified MySQL node.")
         if "hostPath" in volume:
             # hostPath contents are node-local. Do not accidentally treat a
             # different node's empty path as 'no license' on multi-node sites.
@@ -396,7 +396,8 @@ class Transition:
 
         def config(kind, name):
             obj = self.resource(kind, name) if rendered else self.get(kind.lower(), name)
-            require(obj is not None, "Referenced DB environment resource is missing.")
+            if obj is None:
+                raise UnsafeTransition("Referenced DB environment resource is missing.")
             data = dict(obj.get("data", {}))
             if kind == "Secret":
                 data = {k: base64.b64decode(v, validate=True).decode("utf-8") for k, v in data.items()}
@@ -499,12 +500,13 @@ class Transition:
                 return
             if attempt < 5:
                 time.sleep(1)
-        raise UnsafeTransition(
-            "Other DB sessions are busy or hold transactions/locks "
-            "(active=" + str(active) + ", transactions=" + str(transactions) + ", locks=" + str(locks) + "); "
-            "finish queries and commit/rollback or release locks before retry. "
-            "Idle transaction-free DB viewer connections are allowed."
-        )
+            else:
+                raise UnsafeTransition(
+                    "Other DB sessions are busy or hold transactions/locks "
+                    "(active=" + str(active) + ", transactions=" + str(transactions) + ", locks=" + str(locks) + "); "
+                    "finish queries and commit/rollback or release locks before retry. "
+                    "Idle transaction-free DB viewer connections are allowed."
+                )
 
     def tables(self, db):
         identifier(db)
@@ -648,6 +650,8 @@ class Transition:
         proposed = self.resource("Deployment", self.release)
         desired = self.env(self.app_container(proposed), rendered=True)
         target = desired.get("MYSQL_NAME")
+        if not isinstance(target, str):
+            raise UnsafeTransition("Unsupported SQL identifier; use letters, digits and underscores.")
         identifier(target)
         mysql_name = (self.release + "-mysql")[:63].rstrip("-")
         current_mysql = self.get("deployment", mysql_name)
@@ -660,7 +664,8 @@ class Transition:
             require(not current_app, "Existing/external DB cannot be switched to internal MySQL without a separate migration.")
             return {"changed": False, "status": "new-install-no-existing-mysql"}
         self.preflight()
-        require(current_app is not None, "Existing MySQL without App deployment: specify and validate recovery manually.")
+        if current_app is None:
+            raise UnsafeTransition("Existing MySQL without App deployment: specify and validate recovery manually.")
         require(current_app["spec"].get("replicas", 1) == 0,
             "App Deployment must be scaled to zero before DB preparation.")
         mysql_target = self.resource("Deployment", mysql_name)
@@ -705,6 +710,8 @@ class Transition:
             == self.storage(current_mysql, old_mysql_containers[0], "/var/lib/mysql"),
             "Running MySQL Pod and Deployment storage differ; finish the existing rollout first.")
         live = current_env.get("MYSQL_NAME")
+        if not isinstance(live, str):
+            raise UnsafeTransition("Unsupported SQL identifier; use letters, digits and underscores.")
         identifier(live)
         source = self.explicit_source or live
         identifier(source)

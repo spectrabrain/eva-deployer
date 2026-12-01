@@ -37,6 +37,8 @@ TLS = "traefik.ingress.kubernetes.io/router.tls"
 RESOURCE = "helmchartconfigs.helm.cattle.io"
 CHART = "helmcharts.helm.cattle.io"
 LEGACY = "eva.spectrabrain.com/legacy-app-nodeport"
+# Rendered endpoint ConfigMap key that names each component's public URL.
+ENDPOINT_KEYS = {"app": "BACKEND_HOST", "iam": "ISSUER", "dock": "DOCK_PUBLIC_URL"}
 LEGACY_ENDPOINT_KEYS = frozenset({"BACKEND_HOST", "BACKEND_PORT", "BACKEND_PUBLIC_PORT",
                                   "BACKEND_SECURE", "BACKEND_SECURE_PORT"})
 
@@ -78,7 +80,8 @@ def endpoint(objects, component, namespace, release):
     ingresses = [obj for obj in objects if obj.get("kind") == "Ingress"]
     if not ingresses:
         return None
-    key = "BACKEND_HOST" if component == "app" else "ISSUER"
+    require(component in ENDPOINT_KEYS, "Unsupported public listener component")
+    key = ENDPOINT_KEYS[component]
     maps = [obj.get("data", {}) for obj in objects if obj.get("kind") == "ConfigMap" and key in obj.get("data", {})]
     require(len(maps) == 1, "Cannot uniquely resolve public endpoint from rendered ConfigMap")
     data = maps[0]
@@ -90,6 +93,15 @@ def endpoint(objects, component, namespace, release):
         require(secure in ("true", "false"), "Invalid rendered BACKEND_SECURE")
         scheme = "https" if secure == "true" else "http"
         public_port = data.get("BACKEND_SECURE_PORT" if scheme == "https" else "BACKEND_PUBLIC_PORT")
+    elif component == "dock":
+        # Dock serves / and /api; its public port comes only from DOCK_PUBLIC_URL.
+        url = urlsplit(str(data["DOCK_PUBLIC_URL"] or ""))
+        host, scheme = url.hostname, url.scheme
+        if not host or not is_ip(host):
+            return None
+        require(scheme in ("http", "https") and not url.username and not url.password
+                and url.path in ("", "/") and not url.query and not url.fragment, "Invalid rendered Dock DOCK_PUBLIC_URL")
+        public_port = url.port or (443 if scheme == "https" else 80)
     else:
         url = urlsplit(data["ISSUER"])
         host, scheme = url.hostname, url.scheme
@@ -375,7 +387,21 @@ def plan(defaults, chart, config, endpoints, unrelated, preserve_primary=False):
     for name in retained_redirects:
         if enabled(ports[name]):
             set_exposure(overrides.setdefault(name, {}), True, modern)
+    # expose=false removes Service exposure, NOT the static entrypoint socket.
+    # A scheme change can leave eva-h-N and eva-s-N both binding :N. Remove
+    # only a canonical, obsolete EVA listener from this HCC when its socket
+    # collides. Live EVA routers are verified/patched before the HCC write;
+    # unrelated routers, retained redirects and inherited listeners stay intact.
     resulting = merge(inherited, updated)
+    removable = (owned_entries & eva_entrypoints(ports)) - owned_names - retained_redirects
+    for name in sorted(removable):
+        item = resulting["ports"][name]
+        collision = any(other_name != name and item.get("port") == other.get("port")
+                        for other_name, other in resulting["ports"].items())
+        if (collision and name in overrides and name not in inherited["ports"]
+                and not enabled(item)):
+            del overrides[name]
+            del resulting["ports"][name]
     expected = {}
     bound = {}
     for name, item in resulting["ports"].items():
@@ -386,7 +412,8 @@ def plan(defaults, chart, config, endpoints, unrelated, preserve_primary=False):
             expected[name] = {"port": number, "targetPort": item.get("targetPort") or name, "protocol": item.get("protocol", "TCP")}
         container_port = item.get("port")
         for other_name, other in resulting["ports"].items():
-            require(other_name == name or not container_port or container_port != other.get("port"), "Conflicting Traefik container entrypoint ports")
+            require(other_name == name or not container_port or container_port != other.get("port"),
+                    f"Conflicting Traefik container entrypoint ports: {name} and {other_name} bind {container_port}")
     if scoped_unrelated:
         require(all(resulting["ports"][name] == ports[name] for name in protected),
                 "Unrelated Traefik router listener configuration must remain unchanged")
@@ -540,8 +567,9 @@ def discover(cluster, current, old_state, backup_root=None):
         is_current = namespace == current["namespace"] and name == current["ingress"]
         objects = cluster.get("configmaps", namespace)["items"]
         candidates = [obj for obj in objects if obj.get("metadata", {}).get("name") in (name, name + "-env")]
-        component = "app" if any("BACKEND_HOST" in obj.get("data", {}) for obj in candidates) else "iam"
-        candidates = [obj for obj in candidates if ("BACKEND_HOST" if component == "app" else "ISSUER") in obj.get("data", {})]
+        component = next((name for name in ("app", "dock")
+                          if any(ENDPOINT_KEYS[name] in obj.get("data", {}) for obj in candidates)), "iam")
+        candidates = [obj for obj in candidates if ENDPOINT_KEYS[component] in obj.get("data", {})]
         bridge = bool(annotations.get(LEGACY))
         other = (verified_installed(cluster, ingress, candidates, component, namespace, release, backup_root)
                  if bridge else endpoint(candidates + [ingress], component, namespace, release) if candidates else None)

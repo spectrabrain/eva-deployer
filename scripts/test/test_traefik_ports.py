@@ -87,6 +87,7 @@ def objects(component="app", number=32010, secure=False, host="10.159.56.197", p
     name = "eva-" + component
     data = ({"BACKEND_HOST": host, "BACKEND_PUBLIC_PORT": str(number), "BACKEND_SECURE": str(secure).lower(),
              "BACKEND_SECURE_PORT": str(number), "BACKEND_PORT": "9999"} if component == "app" else
+            {"DOCK_PUBLIC_URL": f"{'https' if secure else 'http'}://{host}:{number}"} if component == "dock" else
             {"ISSUER": f"{'https' if secure else 'http'}://{host}:{number}/realms/eva-iam"})
     ingress = {"kind": "Ingress", "apiVersion": "networking.k8s.io/v1", "metadata": {"name": name, "namespace": name,
                "uid": name + "-uid", "resourceVersion": "1", "labels": {"app.kubernetes.io/managed-by": "Helm"},
@@ -750,6 +751,104 @@ class TraefikPortsTests(unittest.TestCase):
         self.assertEqual(self.cluster.config["metadata"]["annotations"][ports.OWNED], "[]")
         self.assertTrue(list((self.directory / "backups").glob("before-*.json")))
 
+    def test_dock_gets_dedicated_listener_next_to_shared_app_and_iam(self):
+        for secure in (False, True):
+            with self.subTest(secure=secure):
+                self.cluster = FakeCluster(self.directory)
+                default_port = 443 if secure else 80
+                app = self.reconcile(endpoint("app", default_port, secure))
+                self.cluster.install(ports.isolate(objects("app", default_port, secure), app["endpoint"]))
+                iam = self.reconcile(endpoint("iam", default_port, secure, path="/iam"))
+                self.cluster.install(ports.isolate(objects("iam", default_port, secure, path="/iam"), iam["endpoint"]))
+                dock = self.reconcile(endpoint("dock", 32020, secure))
+                self.assertEqual(dock["endpoint"]["component"], "dock")
+                self.assertEqual(dock["endpoint"]["entrypoint"], f"eva-{'s' if secure else 'h'}-32020")
+                self.assertEqual({item["port"] for item in self.cluster.state_ports().values()}, {default_port, 32020})
+                self.cluster.install(ports.isolate(objects("dock", 32020, secure), dock["endpoint"]))
+                # App/IAM re-installs recognise the installed Dock endpoint and keep its listener.
+                self.assertFalse(self.reconcile(endpoint("app", default_port, secure))["changed"])
+                self.assertFalse(self.reconcile(endpoint("dock", 32020, secure))["changed"])
+                state = json.loads(self.cluster.config["metadata"]["annotations"][ports.STATE])
+                self.assertEqual(state["eva-dock/eva-dock"]["port"], 32020)
+
+    def test_dock_root_path_cannot_share_app_public_port(self):
+        app = self.reconcile(endpoint("app", 32010))
+        self.cluster.install(ports.isolate(objects("app", 32010), app["endpoint"]))
+        with self.assertRaisesRegex(ports.Unsafe, "conflicting public port/path"):
+            self.reconcile(endpoint("dock", 32010))
+
+    def test_dock_scheme_switch_releases_obsolete_socket_and_preserves_app_iam(self):
+        for modern in (False, True):
+            for secure in (False, True):
+                with self.subTest(modern=modern, secure=secure):
+                    self.cluster = FakeCluster(self.directory, modern=modern)
+                    for component, path in (("app", "/"), ("iam", "/iam")):
+                        result = self.reconcile(endpoint(component, 443 if secure else 80, secure, path))
+                        self.cluster.install(ports.isolate(objects(component, 443 if secure else 80, secure, path=path), result["endpoint"]))
+                    result = self.reconcile(endpoint("dock", 32020, secure))
+                    self.cluster.install(ports.isolate(objects("dock", 32020, secure), result["endpoint"]))
+                    for next_secure in (not secure, secure):
+                        before = copy.deepcopy(self.cluster.config)
+                        companions = copy.deepcopy(self.cluster.live[:4])
+                        old_name = f"eva-{'h' if next_secure else 's'}-32020"
+                        new_name = f"eva-{'s' if next_secure else 'h'}-32020"
+                        result = self.reconcile(endpoint("dock", 32020, next_secure))
+                        effective = self.cluster.effective_values()["ports"]
+                        self.assertNotIn(old_name, effective)
+                        self.assertIn(new_name, effective)
+                        self.assertEqual(len({item["port"] for item in effective.values()}), len(effective))
+                        self.assertEqual(result["endpoint"]["entrypoint"], new_name)
+                        self.assertEqual(self.cluster.live[:4], companions)
+                        snapshot = json.loads(Path(result["backup"]).read_text())
+                        self.assertEqual(snapshot["helmchartconfig"], before)
+                        # Retry after HCC/router change but before Helm completes.
+                        self.assertFalse(self.reconcile(endpoint("dock", 32020, next_secure))["changed"])
+                        self.cluster.install(ports.isolate(objects("dock", 32020, next_secure), result["endpoint"]))
+                        self.assertFalse(self.reconcile(endpoint("dock", 32020, next_secure))["changed"])
+                        self.assertEqual({item["port"] for item in self.cluster.state_ports().values()},
+                                         {443 if secure else 80, 32020})
+
+    def test_socket_cleanup_preserves_foreign_inherited_and_redirect_listeners(self):
+        old = "eva-h-32020"
+        listener = {"port": 32020, "exposedPort": 32020, "protocol": "TCP", "expose": {"default": True}}
+        for scenario in ("foreign router", "inherited", "redirect target", "modified port"):
+            with self.subTest(scenario=scenario):
+                chart = {"spec": {}}
+                values = {"ports": {old: copy.deepcopy(listener)}}
+                config = {"metadata": {"annotations": {ports.OWNED: json.dumps([old])}},
+                          "spec": {"valuesContent": yaml.safe_dump(values)}}
+                unrelated = []
+                if scenario == "foreign router":
+                    unrelated = [{"kind": "Ingress", "metadata": {"annotations": {ports.ENTRY: old}}}]
+                elif scenario == "inherited":
+                    chart["spec"]["valuesContent"] = yaml.safe_dump(values)
+                elif scenario == "redirect target":
+                    values["ports"]["web"] = {"redirectTo": {"port": old}}
+                    config["spec"]["valuesContent"] = yaml.safe_dump(values)
+                else:
+                    values["ports"][old]["port"] = 32021
+                    config["spec"]["valuesContent"] = yaml.safe_dump(values)
+                before = copy.deepcopy(config)
+                with self.assertRaisesRegex(ports.Unsafe, "Conflicting Traefik (container entrypoint|exposed) ports"):
+                    ports.plan(defaults(), chart, config,
+                               {"dock": endpoint("dock", 32021 if scenario == "modified port" else 32020, True)},
+                               unrelated, preserve_primary=True)
+                self.assertEqual(config, before)
+
+    def test_container_collision_reports_listener_pair_and_port(self):
+        with self.assertRaisesRegex(ports.Unsafe, r"(?:websecure and eva-s-8443|eva-s-8443 and websecure) bind 8443"):
+            ports.plan(defaults(), self.cluster.chart, None, {"dock": endpoint("dock", 8443, True)}, [], preserve_primary=True)
+
+    def test_dock_domain_or_missing_public_url_is_not_managed(self):
+        manifest = objects("dock", 32020, True)
+        manifest[0]["data"]["DOCK_PUBLIC_URL"] = "https://dock.example.com"
+        self.assertIsNone(ports.endpoint(manifest, "dock", "eva-dock", "eva-dock"))
+        manifest[0]["data"]["DOCK_PUBLIC_URL"] = ""
+        self.assertIsNone(ports.endpoint(manifest, "dock", "eva-dock", "eva-dock"))
+        manifest[0]["data"]["DOCK_PUBLIC_URL"] = "https://10.159.56.197:32020/dock"
+        with self.assertRaisesRegex(ports.Unsafe, "Invalid rendered Dock"):
+            ports.endpoint(manifest, "dock", "eva-dock", "eva-dock")
+
     def test_shared_port_different_paths_allowed_same_paths_rejected(self):
         selected = {"app": endpoint(path="/app"), "iam": endpoint("iam", 32010, path="/iam")}
         _, state, _ = ports.plan(defaults(), self.cluster.chart, None, selected, [])
@@ -1411,6 +1510,40 @@ class TraefikPortsTests(unittest.TestCase):
 
 class PublishedChartTests(unittest.TestCase):
     """Optional real archived-chart proof; missing archives are explicit skips."""
+    def test_dock_scheme_switch_with_actual_traefik_socket_arguments(self):
+        if not TRAEFIK_CHARTS or not shutil.which("helm"):
+            self.skipTest("Provide EVA_TEST_TRAEFIK_CHARTS or EVA_TEST_HELM_DOWNLOAD=1 for real Traefik renders")
+        for archive in TRAEFIK_CHARTS:
+            with tarfile.open(archive) as tar:
+                original_defaults = yaml.safe_load(tar.extractfile("traefik/values.yaml").read())
+            for secure in (False, True):
+                with self.subTest(chart=archive.name, secure=secure), tempfile.TemporaryDirectory() as temp:
+                    selected = {component: endpoint(component, 443 if secure else 80, secure, path)
+                                for component, path in (("app", "/"), ("iam", "/iam"))}
+                    selected["dock"] = endpoint("dock", 32020, secure)
+                    previous, previous_endpoints, _ = ports.plan(original_defaults, {"spec": {}}, None, selected, [], preserve_primary=True)
+                    config = {"metadata": {"annotations": {ports.STATE: json.dumps(previous_endpoints)}},
+                              "spec": {"valuesContent": yaml.safe_dump(previous)}}
+                    selected["dock"] = endpoint("dock", 32020, not secure)
+                    desired, _, expected = ports.plan(original_defaults, {"spec": {}}, config, selected, [], preserve_primary=True)
+                    values = Path(temp) / "values.yaml"
+                    values.write_text(yaml.safe_dump(desired))
+                    rendered = subprocess.run(["helm", "template", "traefik", str(archive), "-n", "kube-system", "-f", str(values)],
+                                              capture_output=True, text=True)
+                    self.assertEqual(rendered.returncode, 0, rendered.stderr)
+                    manifests = ports.documents(rendered.stdout)
+                    deployment = next(obj for obj in manifests if obj["kind"] == "Deployment")
+                    arguments = deployment["spec"]["template"]["spec"]["containers"][0]["args"]
+                    addresses = [arg for arg in arguments if ".address=" in arg.lower()]
+                    old_name = f"eva-{'s' if secure else 'h'}-32020"
+                    new_name = f"eva-{'h' if secure else 's'}-32020"
+                    self.assertFalse(any(f".{old_name}." in arg.lower() for arg in addresses))
+                    self.assertTrue(any(f".{new_name}.address=:32020" in arg.lower() for arg in addresses))
+                    self.assertEqual(len({arg.split("=", 1)[1] for arg in addresses}), len(addresses))
+                    service = next(obj for obj in manifests if obj["kind"] == "Service" and obj["metadata"]["name"] == "traefik")
+                    actual = {item["name"]: {key: item[key] for key in ("port", "targetPort", "protocol")} for item in service["spec"]["ports"]}
+                    self.assertEqual(actual, expected)
+
     def test_traefik_redirect_policy_with_actual_helm_schema_and_templates(self):
         if not TRAEFIK_CHARTS or not shutil.which("helm"):
             self.skipTest("Provide EVA_TEST_TRAEFIK_CHARTS or EVA_TEST_HELM_DOWNLOAD=1 for real Traefik renders")

@@ -33,7 +33,7 @@ def read_identity(root, product, config_path, environment):
     tree = ast.parse(Path(config_path).read_text())
     for node in ast.walk(tree):
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            if node.target.id in ("LICENSE_FILE_KEY", "LICENSE_FILE_IV"):
+            if node.target.id in ("LICENSE_FILE_KEY", "LICENSE_FILE_IV") and node.value is not None:
                 defaults[node.target.id] = ast.literal_eval(node.value)
     key, iv = (environment.get(name, defaults.get(name))
                for name in ("LICENSE_FILE_KEY", "LICENSE_FILE_IV"))

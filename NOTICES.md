@@ -8,7 +8,7 @@ retains its own license terms and copyright notices. It does not grant a license
 to EVA's own code or change any third-party license.
 
 The Deployer section covers the Go runtime and seven third-party Go modules used
-by the CLI, as identified by its module manifest and Go 1.23.12 build configuration.
+by the CLI, as identified by its module manifest and Go 1.26.11 build configuration.
 The four solution inventories preserve the supplied 3.1.0 notice scope, including
 reported development tools. They are not an assertion that every listed package
 is shipped in every installation. Solution product versions and component package
@@ -55,13 +55,13 @@ licensed under every listed license, and it is not a choice of licenses.
 
 | Component | Revision | Official source | Upstream license scope | Included texts |
 | --- | --- | --- | --- | --- |
-| Go runtime and standard library | go1.23.12 | https://go.googlesource.com/go/+/refs/tags/go1.23.12/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#go-license), [PATENTS](#go-patents) |
+| Go runtime and standard library | go1.26.11 | https://go.googlesource.com/go/+/refs/tags/go1.26.11/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#go-license), [PATENTS](#go-patents) |
 | github.com/distribution/reference | v0.6.0 | https://github.com/distribution/reference/tree/v0.6.0 | Apache-2.0 | [LICENSE](#apache-20) |
-| github.com/klauspost/compress | v1.18.0 | https://github.com/klauspost/compress/tree/v1.18.0 | BSD-3-Clause AND Apache-2.0 AND MIT; see file scopes below | [LICENSE](#klauspost-compress-license), [xxhash LICENSE](#klauspost-compress-xxhash-license) |
+| github.com/klauspost/compress | v1.20.5 | https://github.com/klauspost/compress/tree/v1.20.5 | BSD-3-Clause AND Apache-2.0 AND MIT; see file scopes below | [LICENSE](#klauspost-compress-license), [xxhash LICENSE](#klauspost-compress-xxhash-license) |
 | github.com/opencontainers/go-digest | v1.0.0 | https://github.com/opencontainers/go-digest/tree/v1.0.0 | Apache-2.0 code; CC-BY-SA-4.0 README/CONTRIBUTING only | [LICENSE](#go-digest-license), [documentation license](#go-digest-documentation-license) |
-| golang.org/x/crypto | v0.39.0 | https://go.googlesource.com/crypto/+/refs/tags/v0.39.0/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#golang-x-license), [PATENTS](#go-patents) |
-| golang.org/x/sys | v0.33.0 | https://go.googlesource.com/sys/+/refs/tags/v0.33.0/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#golang-x-license), [PATENTS](#go-patents) |
-| golang.org/x/term | v0.32.0 | https://go.googlesource.com/term/+/refs/tags/v0.32.0/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#golang-x-license), [PATENTS](#go-patents) |
+| golang.org/x/crypto | v0.59.0 | https://go.googlesource.com/crypto/+/refs/tags/v0.59.0/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#golang-x-license), [PATENTS](#go-patents) |
+| golang.org/x/sys | v0.50.0 | https://go.googlesource.com/sys/+/refs/tags/v0.50.0/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#golang-x-license), [PATENTS](#go-patents) |
+| golang.org/x/term | v0.48.0 | https://go.googlesource.com/term/+/refs/tags/v0.48.0/ | BSD-3-Clause; accompanying patent grant | [LICENSE](#golang-x-license), [PATENTS](#go-patents) |
 | gopkg.in/yaml.v3 | v3.0.1 | https://github.com/go-yaml/yaml/tree/v3.0.1 | MIT AND Apache-2.0; see file scopes below | [LICENSE](#go-yaml-license), [NOTICE](#go-yaml-notice), [Apache-2.0 full text](#apache-20) |
 
 ### Copyright and file-specific notices
@@ -70,7 +70,7 @@ licensed under every listed license, and it is not a choice of licenses.
 
 Go runtime and standard library:
 
-> Copyright (c) 2009 The Go Authors. All rights reserved.
+> Copyright 2009 The Go Authors.
 
 The three golang.org/x modules:
 
@@ -160,7 +160,7 @@ retained to preserve each component's original text and file-specific scope.
 #### Go LICENSE
 
 ```text
-Copyright (c) 2009 The Go Authors. All rights reserved.
+Copyright 2009 The Go Authors.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -172,7 +172,7 @@ notice, this list of conditions and the following disclaimer.
 copyright notice, this list of conditions and the following disclaimer
 in the documentation and/or other materials provided with the
 distribution.
-   * Neither the name of Google Inc. nor the names of its
+   * Neither the name of Google LLC nor the names of its
 contributors may be used to endorse or promote products derived from
 this software without specific prior written permission.
 

@@ -446,7 +446,7 @@ Harbor 설치 방식과 HTTP/HTTPS는 bootstrap이 자동 확인한다. 기존 H
 [INFO] Harbor artifacts prepared: count=38
   10.159.56.124:32080/eva/aws-cli:2.33.8
   10.159.56.124:32080/eva/eva-app:3.3.0
-  10.159.56.124:32080/eva/eva-dock:3.4.0-rc1
+  10.159.56.124:32080/eva/eva-dock:3.4.0
   ...
 ```
 `status`·`retry`·`apply`는 Main의 설치 작업을 대상으로 한다. 타겟별 Values·Config·Helm 백업은 타겟에서 조회한다.

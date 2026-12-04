@@ -162,7 +162,7 @@ def released_fields(deployment, replacement_images):
     entries = deployment.get("metadata", {}).get("managedFields", [])
     require(isinstance(entries, list), "Invalid App field ownership metadata.")
     spec = deployment["spec"]["template"]["spec"]
-    paths = [("f:spec", "f:template", "f:spec", "f:imagePullSecrets")]
+    paths: list[tuple[str, ...]] = [("f:spec", "f:template", "f:spec", "f:imagePullSecrets")]
     if replacement_images is not None:
         require(image_map(spec) == replacement_images, "App images changed before field ownership release.")
         for kind in ("containers", "initContainers"):
@@ -253,7 +253,8 @@ def reconcile(namespace, release, expected_uid, desired, run=subprocess.run, exp
     desired = references(desired)
     updates = {"imagePullSecrets": desired}
     if replacement_images is not None:
-        require(expected_images is not None and registry, "Harbor image relocation requires original image identities and selected registry.")
+        if expected_images is None or not registry:
+            raise UnsafeReconciliation("Harbor image relocation requires original image identities and selected registry.")
         require(isinstance(replacement_images, dict) and set(replacement_images) == set(expected_images),
                 "Invalid verified Harbor image identities.")
         require(all(isinstance(image, str) and image.startswith(registry + "/")
@@ -331,8 +332,8 @@ def main():
         restore = args.restore_images is not None or args.restore_references is not None
         require(bool(args.manifest) != restore, "Choose rendered manifest reconciliation or original pull-reference restoration.")
         if restore:
-            require(args.restore_images is not None and args.restore_references is not None,
-                    "Original image identities and pull references are both required.")
+            if args.restore_images is None or args.restore_references is None:
+                raise UnsafeReconciliation("Original image identities and pull references are both required.")
             expected_images = json.loads(args.restore_images)
             require(isinstance(expected_images, dict) and expected_images,
                     "Original image identities must be a nonempty mapping.")

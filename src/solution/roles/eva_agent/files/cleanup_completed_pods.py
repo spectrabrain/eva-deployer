@@ -115,6 +115,8 @@ def cleanup(namespace):
         if not completed(pod, namespace):
             continue
         owner = controller(metadata, "ReplicaSet")
+        if owner is None:
+            raise CleanupError("EVA Agent Pod controller is missing or changed; retry installation")
         replica_set = get(namespace, "replicaset", owner["name"])
         if replica_set is None:
             continue

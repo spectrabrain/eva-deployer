@@ -105,10 +105,14 @@ def permits(node, pod):
         actual = values.get(expression["key"])
         expected = optional_field(expression, "values", [])
         operator = expression["operator"]
-        if operator == "In": return actual in expected
-        if operator == "NotIn": return actual not in expected
-        if operator == "Exists": return actual is not None
-        if operator == "DoesNotExist": return actual is None
+        if operator == "In":
+            return actual in expected
+        if operator == "NotIn":
+            return actual not in expected
+        if operator == "Exists":
+            return actual is not None
+        if operator == "DoesNotExist":
+            return actual is None
         if operator in {"Gt", "Lt"}:
             try:
                 return int(actual) > int(expected[0]) if operator == "Gt" else int(actual) < int(expected[0])
@@ -130,7 +134,7 @@ def storage_amount(value):
     number, suffix = match.groups()
     scales = {"": 1, "n": Decimal("1e-9"), "u": Decimal("1e-6"), "m": Decimal("1e-3"),
               "k": 10**3, "K": 10**3, "M": 10**6, "G": 10**9, "T": 10**12, "P": 10**15, "E": 10**18,
-              **{unit + "i": 2**power for unit, power in zip("KMGTPE", range(10, 61, 10))}}
+              **{unit + "i": 2**power for unit, power in zip("KMGTPE", range(10, 61, 10), strict=True)}}
     try:
         scale = scales[suffix] if suffix in scales else Decimal(10)**int(suffix[1:])
         return Decimal(number) * scale
@@ -156,7 +160,6 @@ def persistent_mounts(pod):
 
 def validate(request, docs, old, query=None):
     ns = request.get("namespace", "eva-" + request["component"])
-    release = request.get("release", "eva-" + request["component"])
     query = query or (lambda kind, namespace=None, name=None: items(kind, namespace, name=name))
     rendered = {identity(d, ns): d for d in docs if isinstance(d, dict)}
     previous = {identity(d, ns): d for d in old if isinstance(d, dict)}
@@ -227,7 +230,10 @@ def validate(request, docs, old, query=None):
         if key[0] == "Job" and "ecr" in (key[2] or ""):
             hooks = optional_field(obj.get("metadata", {}), "annotations", {}).get("helm.sh/hook", "").split(",")
             if {"pre-install", "pre-upgrade"} & set(hooks):
-                for container in workload(obj).get("containers", []):
+                pod = workload(obj)
+                if pod is None:
+                    raise RuntimeError("ECR hook Job has no Pod template")
+                for container in pod.get("containers", []):
                     for env in optional_field(container, "env", []):
                         if env.get("name") == "ECR_SECRET_NAME" and env.get("value"):
                             provided.add(("Secret", key[1], env["value"]))

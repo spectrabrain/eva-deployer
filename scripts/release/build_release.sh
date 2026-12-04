@@ -113,6 +113,10 @@ assert_regular_tree() {
   fi
 }
 
+tool_notice_paths=(
+  NOTICES.md
+)
+
 remote_backend_paths=(
   scripts/download/build_nvidia_driver_repo.sh
   scripts/download/download_ansible_wheels.sh
@@ -191,6 +195,12 @@ assert_tool_archive_layout() {
   for path in "${remote_backend_paths[@]}"; do
     if ! printf '%s\n' "${entries[@]}" | grep -Fqx "libexec/remote-root/$path"; then
       echo "[error] EVA Tool archive is missing Remote backend file: $path" >&2
+      exit 1
+    fi
+  done
+  for path in "${tool_notice_paths[@]}"; do
+    if [[ "$(printf '%s\n' "${entries[@]}" | grep -Fxc "share/doc/eva/$path")" != 1 ]]; then
+      echo "[error] EVA Tool archive must contain exactly one notice file: $path" >&2
       exit 1
     fi
   done
@@ -280,6 +290,12 @@ write_checksums() {
 
 assert_regular_tree "$repo_root/src/infra" "Infra source"
 assert_regular_tree "$repo_root/src/solution" "Solution source"
+for path in "${tool_notice_paths[@]}"; do
+  if [[ ! -f "$repo_root/$path" || -L "$repo_root/$path" ]]; then
+    echo "[error] required Tool notice file is missing or is not regular: $path" >&2
+    exit 1
+  fi
+done
 for file in ansible.cfg src/playbook-preflight.yaml src/playbook-vars.yaml src/host-kubeconfig.yaml; do
   if [[ ! -f "$repo_root/$file" ]]; then
     echo "[error] required Infra Release file is missing: $file" >&2
@@ -329,16 +345,23 @@ for path in "${remote_backend_paths[@]}"; do
   done
   install -D -m "$mode" "$repo_root/$path" "$build_root/tool/libexec/remote-root/$path"
 done
+for path in "${tool_notice_paths[@]}"; do
+  install -D -m 0644 "$repo_root/$path" "$build_root/tool/share/doc/eva/$path"
+done
 
 tool_file="eva-tool_${artifact_tag}_linux_amd64.tar.gz"
 installer_file="eva-tool-installer.sh"
 infra_file="eva-infra_${artifact_tag}.tar.gz"
 solution_file="eva-solution_${artifact_tag}.tar.gz"
-make_archive "$build_root/tool" "$staging_dist/$tool_file" bin libexec
+make_archive "$build_root/tool" "$staging_dist/$tool_file" bin libexec share
 assert_tool_archive_layout "$staging_dist/$tool_file"
 install -m 0755 "$installer_source" "$staging_dist/$installer_file"
 make_archive "$repo_root" "$staging_dist/$infra_file" ansible.cfg src/playbook-preflight.yaml src/playbook-vars.yaml src/host-kubeconfig.yaml src/infra
-make_archive "$repo_root" "$staging_dist/$solution_file" src/solution
+make_archive "$repo_root" "$staging_dist/$solution_file" src/solution NOTICES.md
+if ! cmp -s "$repo_root/NOTICES.md" <(tar -xOzf "$staging_dist/$solution_file" NOTICES.md); then
+  echo "[error] Solution archive must preserve the integrated NOTICES.md" >&2
+  exit 1
+fi
 
 artifacts=(
   "eva-tool|$tool_file"

@@ -225,7 +225,15 @@ def owned_entrypoints(config):
             "Invalid EVA entrypoint ownership annotation")
     state = json.loads(annotations.get(STATE, "{}"))
     require(isinstance(state, dict), "Invalid EVA endpoint ownership annotation")
-    return set(recorded) | {item.get("entrypoint") for item in state.values() if isinstance(item, dict)}
+    names: set[str] = set(recorded)
+    for item in state.values():
+        if isinstance(item, dict):
+            name = item.get("entrypoint")
+            if name is not None:
+                if not isinstance(name, str):
+                    raise Unsafe("Invalid EVA endpoint entrypoint")
+                names.add(name)
+    return names
 
 
 def eva_entrypoints(listener_ports):
@@ -305,7 +313,7 @@ def plan(defaults, chart, config, endpoints, unrelated, preserve_primary=False):
     updated = copy.deepcopy(original)
     foreign = unrelated_entrypoints(unrelated)
     scoped_unrelated = bool(unrelated) and foreign is not None and foreign <= ports.keys()
-    protected = foreign if scoped_unrelated else set()
+    protected = foreign if scoped_unrelated and foreign is not None else set()
     owned_entries = (owned_entrypoints(config) | recoverable_eva_entrypoints(ports, unrelated)) - protected
     overrides = updated.setdefault("ports", {})
     selected = copy.deepcopy(endpoints)
@@ -448,13 +456,18 @@ def chart_defaults(chart):
         archive = io.BytesIO(base64.b64decode(spec["chartContent"], validate=True))
     else:
         match = re.fullmatch(r"(?:https?://%\{KUBERNETES_API\}%/static/charts/|/var/lib/rancher/k3s/server/static/charts/)(traefik-[\w.+-]+\.tgz)", spec.get("chart", ""))
-        require(match, "Cannot inspect bundled local Traefik chart; remote/custom charts are unsupported")
+        if match is None:
+            raise Unsafe("Cannot inspect bundled local Traefik chart; remote/custom charts are unsupported")
         archive = Path("/var/lib/rancher/k3s/server/static/charts") / match[1]
         require(archive.is_file(), "Bundled Traefik chart archive is unavailable on this node")
     with tarfile.open(fileobj=archive if isinstance(archive, io.BytesIO) else None, name=str(archive) if isinstance(archive, Path) else None) as tar:
         members = [member for member in tar.getmembers() if member.name == "traefik/values.yaml"]
         require(len(members) == 1, "Unknown bundled Traefik archive layout")
-        return yaml.safe_load(tar.extractfile(members[0]).read())
+        stream = tar.extractfile(members[0])
+        if stream is None:
+            raise Unsafe("Bundled Traefik values.yaml is not a readable file")
+        with stream:
+            return yaml.safe_load(stream.read())
 
 
 def identity(ingress):
@@ -617,7 +630,7 @@ def template_matches(live, template):
                                                for key, value in template.items())
     if isinstance(template, list):
         return isinstance(live, list) and len(live) == len(template) and all(
-            template_matches(left, right) for left, right in zip(live, template))
+            template_matches(left, right) for left, right in zip(live, template, strict=True))
     return live == template
 
 
@@ -632,7 +645,7 @@ def template_difference_paths(live, template, path):
     if isinstance(template, list):
         if not isinstance(live, list) or len(live) != len(template):
             return [path]
-        return [difference for index, (left, right) in enumerate(zip(live, template))
+        return [difference for index, (left, right) in enumerate(zip(live, template, strict=True))
                 for difference in template_difference_paths(left, right, path + "[" + str(index) + "]")]
     return [] if live == template else [path]
 
@@ -688,6 +701,8 @@ def assess_legacy_app(cluster, request, planned):
     if not target.get("enabled") or not target.get("ingress_enabled"):
         return None
     namespace, release = target["namespace"], target["release"]
+    if not isinstance(namespace, str) or not namespace or not isinstance(release, str) or not release:
+        raise Unsafe("Invalid legacy App namespace or release")
     service = live_named(cluster, "services", namespace, release)
     if not service or service.get("spec", {}).get("type") != "NodePort":
         return None
@@ -1096,8 +1111,8 @@ def reconcile(cluster, request, planned, defaults=None):
     require(isinstance(old_state, dict), "Invalid EVA endpoint ownership annotation")
     selected, unrelated, originals, evidence = discover(cluster, planned, old_state, request["backup_root"])
     legacy = assess_legacy_app(cluster, request, planned)
+    legacy_key = legacy["endpoint"]["namespace"] + "/" + legacy["endpoint"]["release"] if legacy else ""
     if legacy:
-        legacy_key = legacy["endpoint"]["namespace"] + "/" + legacy["endpoint"]["release"]
         selected[legacy_key] = legacy["endpoint"]
         evidence[legacy_key] = legacy["configmap"]
     values, selected, expected = plan(defaults, chart, config, selected, unrelated, preserve_primary=bool(originals) or bool(legacy))
@@ -1138,7 +1153,7 @@ def reconcile(cluster, request, planned, defaults=None):
     # Normal router changes never blindly roll back; legacy Service transitions
     # have a separate, exact-write restoration path.
     backup = snapshot(request["backup_root"], chart, config, originals, legacy)
-    receipt = read_receipt(backup, request["backup_root"]) if legacy else None
+    receipt = read_receipt(backup, request["backup_root"]) if legacy else {}
     try:
         verify_unrelated_routers(cluster, unrelated, originals)
         verify_endpoint_maps(cluster, evidence)
@@ -1303,8 +1318,8 @@ def main():
     private_write(str(Path(args.request).with_name("traefik-target-manifest.yaml")), rendered)
     planned = endpoint(documents(rendered), request["component"], request["namespace"], request["release"])
     renderer, environment = prepare_renderer(cluster, Path(args.request).parent) if planned else (None, {})
-    result = reconcile(cluster, request, planned) if planned else {"changed": False, "isolated": False}
-    if result["isolated"]:
+    result: dict[str, object] = reconcile(cluster, request, planned) if planned else {"changed": False, "isolated": False}
+    if planned is not None and result["isolated"]:
         private_write(str(Path(args.request).with_name("traefik-router.json")), json.dumps(result["endpoint"]))
         result.update(renderer=renderer, environment=environment)
         result.update(tls_job_input(documents(rendered), planned["ingress"]))

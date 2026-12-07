@@ -3,6 +3,8 @@
     eva_agent_supported_vllm_profiles:
       - A6000x1
       - L40sx1
+      - L40sx2
+      - PRO5000-72GBx2
       - PRO5000x3
       - PRO6000x1
       - PRO6000-MIGx4

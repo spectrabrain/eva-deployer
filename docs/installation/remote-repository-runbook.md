@@ -385,7 +385,9 @@ HTTP endpoint에는 인증서 검증 설정이 사용되지 않습니다.
 
 Agent/Vision을 선택하면 `eva install`이 해당 타겟의 GPU 상태를 확인하고 필요한 구성을 적용합니다.
 RTX PRO 6000 Blackwell 1장은 MIG 4개를 생성하며, 이미 맞는 구성은 재사용합니다.
-`A6000x1`, `L40sx1`, `PRO5000x3`에는 MIG를 적용하지 않습니다.
+`A6000x1`, `L40sx1`, `L40sx2`, `PRO5000-72GBx2`, `PRO5000x3`에는 MIG를 적용하지 않습니다.
+L40S 2장은 `L40sx2`, RTX PRO 5000 Blackwell 72GB 2장은 `PRO5000-72GBx2`로 자동 선택합니다.
+두 프로파일은 Agent Values 3.3.0 이상에서 지원합니다.
 다른 MIG 분할이 있거나 변경할 GPU에 workload가 실행 중이면 중단하므로 해당 구성을 정리한 뒤 다시 실행합니다.
 재부팅 안내가 나오면 **해당 타겟을 재부팅하고 Main에서 같은 명령을 다시 실행**합니다.
 

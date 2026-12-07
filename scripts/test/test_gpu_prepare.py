@@ -147,9 +147,27 @@ class GPUPreparationTests(unittest.TestCase):
         self.assertEqual(device.mutations[1][0], "/selector")
 
     def test_whole_gpu_profiles_never_enable_mig(self):
-        for names in (["NVIDIA RTX A6000"], ["NVIDIA L40S"], ["NVIDIA RTX PRO 5000 Blackwell"] * 3):
+        for names in (["NVIDIA RTX A6000"], ["NVIDIA L40S"], ["NVIDIA L40S"] * 2,
+                      ["NVIDIA RTX PRO 5000 Blackwell"] * 3,
+                      ["NVIDIA RTX PRO 5000 Blackwell"] * 2, ["PRO 5000 Blackwell"] * 2,
+                      ["NVIDIA RTX PRO 5000 72GB Blackwell"] * 2, ["PRO 5000 72GB Blackwell"] * 2):
             device = Device(mode="Disabled", names=names)
             self.assertFalse(self.apply(device, agent=True)["needs_mig"])
+            self.assertEqual(device.mutations, [])
+
+    def test_dual_gpu_profiles_preserve_existing_mig(self):
+        for names in (["NVIDIA L40S"] * 2, ["NVIDIA RTX PRO 5000 72GB Blackwell"] * 2):
+            device = Device(mode="Enabled", names=names)
+            with self.assertRaisesRegex(gpu.PreparationError, "whole GPUs, but MIG is enabled"):
+                self.apply(device, agent=True)
+            self.assertEqual(device.mutations, [])
+
+    def test_unsupported_counts_and_mixed_models_remain_rejected(self):
+        for names in (["NVIDIA L40S"] * 3, ["NVIDIA RTX PRO 5000 Blackwell"] * 4,
+                      ["NVIDIA L40S", "NVIDIA RTX PRO 5000 72GB Blackwell"]):
+            device = Device(mode="Disabled", names=names)
+            with self.assertRaisesRegex(gpu.PreparationError, "Unsupported Agent"):
+                self.apply(device, agent=True)
             self.assertEqual(device.mutations, [])
 
     def test_pro6000_mig_opt_out_preserves_busy_whole_gpu_and_display_mode(self):

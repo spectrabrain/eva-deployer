@@ -373,8 +373,9 @@ Local은 `eva local prepare --config FILE --yes`로 캐시·Runtime·Harbor와 �
 	소유권을 사용하며 완료 후 전체 경로·디렉터리·파일명·반입용 SHA-256을 표시한다. 다른 위치나 이름은
 	`--output FILE.tar.gz`로 지정한다. 기존 파일은 덮어쓰지 않으며 같은 Release의 다른 GPU
 	profile을 준비할 때는 파일명을 따로 지정한다.
-- `--vllm-profile`, `--yes`는 필수다. profile은 `A6000x1`, `L40sx1`,
-	`PRO5000x3`, `PRO6000-MIGx4` 중 하나이며 선택한 vLLM 이미지만 받는다. 모든 profile Values가
+- `--vllm-profile`, `--yes`는 필수다. profile은 `A6000x1`, `L40sx1`, `L40sx2`,
+	`PRO5000-72GBx2`, `PRO5000x3`, `PRO6000x1`, `PRO6000-MIGx4` 중 하나이며 선택한 vLLM 이미지만 받는다.
+	`L40sx2`와 `PRO5000-72GBx2`는 Agent Values 3.3.0 이상이 필요하다. 모든 profile Values가
 	포함되어도 실제 대상 GPU/MIG·설치 profile과 다르면 사용할 수 없다.
 - `--driver-package`는 선택 옵션이며 모든 profile의 기본 반입 패키지는 `nvidia-driver-580`이다.
 	GPU profile과 드라이버 패키지는 별도 선택이다. `nvidia-driver-NNN` 또는

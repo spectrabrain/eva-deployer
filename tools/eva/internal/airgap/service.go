@@ -71,9 +71,9 @@ func ValidateOptions(options Options) error {
 		return errors.New("Airgap Bundle output must be a .tar.gz file")
 	}
 	switch options.VLLMProfile {
-	case "A6000x1", "L40sx1", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4":
+	case "A6000x1", "L40sx1", "L40sx2", "PRO5000-72GBx2", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4":
 	default:
-		return errors.New("--vllm-profile must be A6000x1, L40sx1, PRO5000x3, PRO6000x1 or PRO6000-MIGx4")
+		return errors.New("--vllm-profile must be A6000x1, L40sx1, L40sx2, PRO5000-72GBx2, PRO5000x3, PRO6000x1 or PRO6000-MIGx4")
 	}
 	if !driverPackagePattern.MatchString(options.DriverPackage) {
 		return errors.New("--driver-package must be nvidia-driver-NNN or nvidia-driver-NNN-open")

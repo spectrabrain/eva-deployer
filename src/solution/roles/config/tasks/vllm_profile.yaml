@@ -72,9 +72,18 @@
            else []
          )
          + (
-           ['L40sx1']
+           ['L40sx' ~ (config_detected_gpu_count | int | string)]
            if (config_vllm_gpu_model_names | unique | list) == ['NVIDIA L40S']
-              and (config_detected_gpu_count | int) == 1
+              and (config_detected_gpu_count | int) in [1, 2]
+              and not (config_mig_enabled | bool)
+              and (config_vllm_gpu_resource_names | length) > 0
+           else []
+         )
+         + (
+           ['PRO5000-72GBx2']
+           if (config_vllm_gpu_model_names | unique | list | length) == 1
+              and (config_vllm_gpu_model_names | unique | list | first) in ['PRO 5000 Blackwell', 'NVIDIA RTX PRO 5000 Blackwell', 'PRO 5000 72GB Blackwell', 'NVIDIA RTX PRO 5000 72GB Blackwell']
+              and (config_detected_gpu_count | int) == 2
               and not (config_mig_enabled | bool)
               and (config_vllm_gpu_resource_names | length) > 0
            else []
@@ -127,7 +136,7 @@
     fail_msg: >-
       EVA Agent vLLM profile cannot be determined from the detected GPU model,
       physical GPU count, MIG state, and Kubernetes NVIDIA allocatable resources.
-      Supported profiles are A6000x1, L40sx1, PRO5000x3, PRO6000x1, and PRO6000-MIGx4.
+      Supported profiles are A6000x1, L40sx1, L40sx2, PRO5000-72GBx2, PRO5000x3, PRO6000x1, and PRO6000-MIGx4.
       PRO6000x1 requires eva_gpu_mig_enabled: false and verified whole GPU resources.
       Detected GPU models={{ config_vllm_gpu_model_names | to_json }},
       physical GPU count={{ config_detected_gpu_count | int }},

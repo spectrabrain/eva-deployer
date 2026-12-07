@@ -1072,7 +1072,7 @@ func TestServicePrepareRejectsOptionsBeforePreflight(t *testing.T) {
 }
 
 func TestValidateOptionsAcceptsSupportedProfilesAndDrivers(t *testing.T) {
-	for _, profile := range []string{"A6000x1", "L40sx1", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4"} {
+	for _, profile := range []string{"A6000x1", "L40sx1", "L40sx2", "PRO5000-72GBx2", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4"} {
 		for _, driver := range []string{"nvidia-driver-580", "nvidia-driver-580-open", "nvidia-driver-535"} {
 			t.Run(profile+"/"+driver, func(t *testing.T) {
 				options := Options{Output: filepath.Join(t.TempDir(), "bundle.tar.gz"), VLLMProfile: profile, DriverPackage: driver}
@@ -1256,6 +1256,18 @@ func TestPRO6000WholeGPUValuesReusePublishedSingleGPUProfile(t *testing.T) {
 		got, err := vllmValuesFile(catalog, "PRO6000x1")
 		if err != nil || got != want {
 			t.Fatalf("PRO6000x1 values = %q, %v; want %q", got, err, want)
+		}
+	}
+}
+
+func TestDualGPUValuesUsePublishedProfileNames(t *testing.T) {
+	catalog := filepath.Join(t.TempDir(), "version.yaml")
+	archiveTestWriteFile(t, catalog, serviceTestYAML(t, map[string]string{"eva_agent_release": "3.3.1", "eva_agent_values_version": "3.3.0"}))
+	for _, profile := range []string{"L40sx2", "PRO5000-72GBx2"} {
+		got, err := vllmValuesFile(catalog, profile)
+		want := "values-k3s." + profile + ".docker.yaml"
+		if err != nil || got != want {
+			t.Fatalf("%s values = %q, %v; want %q", profile, got, err, want)
 		}
 	}
 }

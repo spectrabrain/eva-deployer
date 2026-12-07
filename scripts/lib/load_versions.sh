@@ -249,7 +249,7 @@ eva_product_chart_base() {
 # "source" variant names upstream registries and is used to discover images on
 # the preparation host; the "harbor" variant names the Harbor placeholder and is
 # deployed into Remote and Local Repository targets.
-EVA_AGENT_VLLM_PROFILES=(A6000x1 L40sx1 PRO5000x3 PRO6000-MIGx4)
+EVA_AGENT_VLLM_PROFILES=(A6000x1 L40sx1 PRO5000x3 PRO6000-MIGx4 L40sx2 PRO5000-72GBx2)
 
 eva_agent_source() {
   local kind="$1" version="$2" owner=mellerikat repo=eva-agent values_branch=chartmuseum
@@ -260,8 +260,7 @@ eva_agent_source() {
   if (( BASH_REMATCH[1] > 3 || (BASH_REMATCH[1] == 3 && BASH_REMATCH[2] >= 3) )); then
     owner=spectrabrain
     repo=eva-agent-chart
-    # The new repository publishes release profiles on develop and charts on chartmuseum.
-    values_branch=develop
+    # Published release profiles, including dual-GPU profiles, live on chartmuseum.
   fi
   case "$kind" in
     chart) printf 'https://raw.githubusercontent.com/%s/%s/chartmuseum\n' "$owner" "$repo" ;;
@@ -349,15 +348,25 @@ eva_agent_values_file() {
 }
 
 # Prints, once each, every eva-agent and eva-agent-vllm values path relative to
-# the Agent release root that LAYOUT requires.
+# the Agent release root that LAYOUT and VALUES_VERSION require.
 eva_agent_release_values_paths() {
-  local layout="$1" profile variant file
+  local layout="$1" values_version="${2:-3.3.0}" profile variant file dual_gpu=false
+  if [[ ! "$values_version" =~ ^v?([0-9]+)\.([0-9]+)\.[0-9]+([-+][A-Za-z0-9.]+)?$ ]]; then
+    echo "[ERROR] invalid EVA Agent values version: ${values_version}" >&2
+    return 1
+  fi
+  if (( BASH_REMATCH[1] > 3 || (BASH_REMATCH[1] == 3 && BASH_REMATCH[2] >= 3) )); then
+    dual_gpu=true
+  fi
   local -A seen=()
   for variant in source harbor; do
     file="$(eva_agent_values_file "$layout" eva-agent "$variant")" || return 1
     [[ -n "${seen[eva-agent/$file]+x}" ]] || { seen[eva-agent/$file]=1; printf 'eva-agent/%s\n' "$file"; }
   done
   for profile in "${EVA_AGENT_VLLM_PROFILES[@]}"; do
+    if [[ "$dual_gpu" == false && ( "$profile" == L40sx2 || "$profile" == PRO5000-72GBx2 ) ]]; then
+      continue
+    fi
     for variant in source harbor; do
       file="$(eva_agent_values_file "$layout" eva-agent-vllm "$variant" "$profile")" || return 1
       [[ -n "${seen[eva-agent-vllm/$file]+x}" ]] || { seen[eva-agent-vllm/$file]=1; printf 'eva-agent-vllm/%s\n' "$file"; }

@@ -74,9 +74,14 @@ Agent를 설치할 서버의 GPU를 다음 표와 맞춥니다. `eva install`은
 | --- | --- | --- |
 | `A6000x1` | RTX A6000 1장 | 사용 안 함 |
 | `L40sx1` | L40S 1장 | 사용 안 함 |
+| `L40sx2` | L40S 2장 | 사용 안 함 |
+| `PRO5000-72GBx2` | RTX PRO 5000 Blackwell 72GB 2장 | 사용 안 함 |
 | `PRO5000x3` | RTX PRO 5000 Blackwell 3장 | 사용 안 함 |
 | `PRO6000x1` | RTX PRO 6000 Blackwell 1장 | 사용 안 함 |
 | `PRO6000-MIGx4` | RTX PRO 6000 Blackwell 1장 | 4개 자동 구성 |
+
+`L40sx2`와 `PRO5000-72GBx2`는 Agent Values 3.3.0 이상에서 지원하며,
+`chartmuseum`에 게시된 프로파일을 GPU 모델·장수에 맞춰 자동 선택합니다.
 
 선택값은 `targets.<target>.ansible.eva_gpu_mig_enabled`에 `true` 또는 `false`로 저장하며,
 `infra: false`인 Solution-only 설치에도 적용합니다. 기존 설정에서 이 값을 생략하면 이전 자동 구성

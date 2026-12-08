@@ -22,7 +22,9 @@ Base Release 압축을 풀고 포함된 installer로 EVA Tool을 설치한 뒤, 
 | 공간 | Bundle 파일, 다운로드 캐시와 검증용 압축 해제를 수용할 디스크 공간; 사용자 홈과 임시 공간 모두 확인 |
 
 `prepare`가 필요한 도구와 자산을 확인하며, 부족한 항목이 있으면 중단합니다.
-Runtime이 없으면 준비 서버에 온라인으로 설치하므로 APT/pip 변경이 가능한 서버를 사용합니다.
+Runtime 경로가 없거나 Tool 설치기가 만든 빈 폴더이면 준비 서버에 온라인으로 설치하므로
+APT/pip 변경이 가능한 서버를 사용합니다. 기존 유효 Runtime은 재사용합니다.
+내용이 있는 불완전한 Runtime은 보존하고 중단하므로 `sudo eva runtime validate`로 확인한 뒤 복구합니다.
 `sudo eva airgap prepare`는 저장된 AWS 인증을 검증하고, 인증이 없거나 검증에 실패하면
 AWS Access Key ID, AWS Secret Access Key와 Region을 입력받습니다. Secret은 화면에 표시하지
 않으며, Region의 기본값은 `ap-northeast-2`입니다. 검증된 인증은

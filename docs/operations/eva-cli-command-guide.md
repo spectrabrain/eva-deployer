@@ -390,8 +390,9 @@ Local은 `eva local prepare --config FILE --yes`로 캐시·Runtime·Harbor와 �
 - AWS credential은 `/var/lib/eva/credentials/aws_key.ini`를 재사용하고 STS로 검증한다. 없으면
 	대화형 숨김 입력을 사용하며 CLI Secret 옵션은 없다. 비대화형은 승인된 credential 파일이 필요하다.
 - Infra/App/IAM/Agent/Vision/Dock 패키지·Chart·helper, n8n 이미지, 모델, Harbor Qdrant snapshot,
-	Harbor offline installer도 준비한다. 기존 유효 Runtime은 재사용하며 없으면 **온라인 bootstrap의
-	APT/pip 호스트 변경**을 `--yes`로 승인한다. 손상된 Runtime은 먼저 복구한다.
+	Harbor offline installer도 준비한다. 기존 유효 Runtime은 재사용하며 경로가 없거나 빈 폴더이면
+	**온라인 bootstrap의 APT/pip 호스트 변경**을 `--yes`로 승인한다. 내용이 있는 불완전한 Runtime은
+	보존하고 중단한다. `sudo eva runtime validate`로 확인한 뒤 복구한다.
 - Docker/AWS 설치, Harbor 배포·이미지/snapshot 게시, GPU driver 설치·MIG 전환, Docker daemon
 	설정 변경은 하지 않는다. 대상의 cache 배치와 Repository 준비는 `eva local prepare`로 진행한다.
 - 출력 옆의 격리 임시 작업은 성공·실패 시 정리하고 resume하지 않는다. 기존 출력은 거부하며

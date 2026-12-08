@@ -81,12 +81,15 @@ def inspect(model_map, agent=False, expected_uuid="", mig_enabled=None):
         raise PreparationError("Explicit MIG selection requires one supported RTX PRO 6000; detected " + str(names))
     needs_mig = pro6000 and mig_enabled is not False
     supported_non_mig = ((names == ["NVIDIA RTX A6000"])
-                         or (names == ["NVIDIA L40S"])
+                         or (len(names) in (1, 2) and set(names) == {"NVIDIA L40S"})
                          or (pro6000 and mig_enabled is False)
                          or (len(names) == 3 and len(set(names)) == 1
-                             and names[0] in ("PRO 5000 Blackwell", "NVIDIA RTX PRO 5000 Blackwell")))
+                             and names[0] in ("PRO 5000 Blackwell", "NVIDIA RTX PRO 5000 Blackwell"))
+                         or (len(names) == 2 and len(set(names)) == 1
+                             and names[0] in ("PRO 5000 Blackwell", "NVIDIA RTX PRO 5000 Blackwell",
+                                              "PRO 5000 72GB Blackwell", "NVIDIA RTX PRO 5000 72GB Blackwell")))
     if agent and not (needs_mig or supported_non_mig):
-        raise PreparationError("Unsupported Agent GPU layout. Expected A6000x1, L40sx1, PRO5000x3, PRO6000x1 or PRO6000-MIGx4; detected " + str(names))
+        raise PreparationError("Unsupported Agent GPU layout. Expected A6000x1, L40sx1, L40sx2, PRO5000-72GBx2, PRO5000x3, PRO6000x1 or PRO6000-MIGx4; detected " + str(names))
     if not needs_mig:
         if supported_non_mig and any(gpu["mode"] == "Enabled" for gpu in gpus):
             raise PreparationError("This EVA profile uses whole GPUs, but MIG is enabled. Existing MIG configuration was preserved; resolve the profile mismatch before installing.")

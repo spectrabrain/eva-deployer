@@ -24,13 +24,13 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 ROLE = ROOT / 'src/solution/roles/eva_agent'
 CHART_BASE = 'https://raw.githubusercontent.com/spectrabrain/eva-agent-chart/chartmuseum'
-PROFILE_BASE = 'https://raw.githubusercontent.com/spectrabrain/eva-agent-chart/develop/release/3.3.0'
+PROFILE_BASE = CHART_BASE + '/release/3.3.0'
 NCP_PROFILE_BASE = CHART_BASE + '/release/3.3.0'
 REGISTRY = 'harbor.test:32080'
 ECR = '211722900905.dkr.ecr.ap-northeast-2.amazonaws.com/spectrabrain/eva-agent'
 ORAS_IMAGE = '211722900905.dkr.ecr.ap-northeast-2.amazonaws.com/spectrabrain/eva-harbor-oras:0.1.0'
 PRIVATE = 'private-agent-fixture-DO-NOT-PRINT'
-PROFILES = ['A6000x1', 'L40sx1', 'PRO5000x3', 'PRO6000-MIGx4']
+PROFILES = ['A6000x1', 'L40sx1', 'L40sx2', 'PRO5000-72GBx2', 'PRO5000x3', 'PRO6000-MIGx4']
 
 
 def run(argv, **kwargs):
@@ -538,6 +538,28 @@ class AgentPreparationTests(unittest.TestCase):
                     expected = 'values-k3s.L40sx1' + (suffix.replace('docker', 'harbor') if mode == 'local_repository' else suffix) + '.yaml'
                     result = ansible(work, tasks + [{'ansible.builtin.assert': {
                         'that': ['eva_agent_vllm_values_file == ' + json.dumps(expected)]}}], variables)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_dual_gpu_host_profiles_resolve_published_values_in_each_repository_mode(self):
+        names = {'Set EVA Agent dependency defaults', 'Resolve EVA Agent Release values layout',
+                 'Validate EVA Agent Release values layout', 'Resolve EVA Agent Release values files'}
+        tasks = [task for task in dependency_tasks() if task.get('name') in names]
+        tasks += yaml.safe_load((ROLE / 'tasks/dependencies_host.yaml').read_text())[:2]
+        for profile in ['L40sx2', 'PRO5000-72GBx2']:
+            for mode in ['online_repository', 'cloud_repository', 'remote_repository', 'local_repository']:
+                with self.subTest(profile=profile, mode=mode), tempfile.TemporaryDirectory() as directory:
+                    work = Path(directory)
+                    variables = {'eva_agent_deploy_version': '3.3.1', 'eva_agent_vllm_chart_version': '3.3.1',
+                                 'eva_agent_values_version': '3.3.0', 'eva_agent_vllm_profile': profile,
+                                 'repository_mode': mode, 'qdrant_chart_version': '1.18.2',
+                                 'eva_cache_root': str(work), 'eva_site_deploy_root': str(work),
+                                 'eva_agent_cache_root': str(work), 'eva_agent_offline_dir': str(work / 'eva-agent'),
+                                 'ansible_facts': {'env': {'HOME': str(work)}, 'mounts': []}}
+                    suffix = 'harbor' if mode in ['remote_repository', 'local_repository'] else 'docker'
+                    expected = f'values-k3s.{profile}.{suffix}.yaml'
+                    result = ansible(work, tasks + [{'ansible.builtin.assert': {'that': [
+                        'eva_agent_vllm_values_file == ' + json.dumps(expected),
+                        'eva_agent_chartmuseum_base_url == ' + json.dumps(PROFILE_BASE)]}}], variables)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_credentials_precede_storage_migrations_and_workload_changes(self):

@@ -71,9 +71,9 @@ func ValidateOptions(options Options) error {
 		return errors.New("Airgap Bundle output must be a .tar.gz file")
 	}
 	switch options.VLLMProfile {
-	case "A6000x1", "L40sx1", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4":
+	case "A6000x1", "L40sx1", "L40sx2", "PRO5000-72GBx2", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4":
 	default:
-		return errors.New("--vllm-profile must be A6000x1, L40sx1, PRO5000x3, PRO6000x1 or PRO6000-MIGx4")
+		return errors.New("--vllm-profile must be A6000x1, L40sx1, L40sx2, PRO5000-72GBx2, PRO5000x3, PRO6000x1 or PRO6000-MIGx4")
 	}
 	if !driverPackagePattern.MatchString(options.DriverPackage) {
 		return errors.New("--driver-package must be nvidia-driver-NNN or nvidia-driver-NNN-open")
@@ -159,7 +159,7 @@ func (service Service) Prepare(ctx context.Context, options Options) (string, er
 	if err != nil {
 		return "", err
 	}
-	fmt.Fprintln(options.Stdout, "[INFO] Preparing managed Runtime (online bootstrap if absent)")
+	fmt.Fprintln(options.Stdout, "[INFO] Preparing managed Runtime (online bootstrap if absent or empty)")
 	rt, err := service.EnsureRuntime(service.RuntimeRoot)
 	if err != nil {
 		return "", fmt.Errorf("prepare managed Runtime: %w", err)
@@ -371,14 +371,28 @@ func runProcess(ctx context.Context, options remote.ProcessOptions) error {
 }
 
 func ensureRuntime(root string) (managedruntime.Resolved, error) {
+	return ensureRuntimeWithBootstrap(root, managedruntime.BootstrapOnline)
+}
+
+func ensureRuntimeWithBootstrap(root string, bootstrap func(string) (managedruntime.Resolved, error)) (managedruntime.Resolved, error) {
+	if root == "" {
+		root = managedruntime.DefaultRoot
+	}
 	if resolved, err := managedruntime.Resolve(root); err == nil {
 		return resolved, nil
 	}
-	// Do not silently replace an existing damaged Runtime.
-	if _, err := os.Lstat(root); !errors.Is(err, os.ErrNotExist) {
-		return managedruntime.Resolved{}, errors.New("existing managed Runtime is invalid; repair it before Airgap preparation")
+	if info, err := os.Lstat(root); !errors.Is(err, os.ErrNotExist) {
+		// The Tool installer creates an empty Runtime placeholder. As in Local
+		// preparation, remove only a real, empty directory before bootstrap.
+		// Remove refuses a directory populated concurrently; never remove a tree.
+		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			return managedruntime.Resolved{}, errors.New("existing managed Runtime is invalid; repair it before Airgap preparation; inspect it with sudo eva runtime validate")
+		}
+		if err := os.Remove(root); err != nil {
+			return managedruntime.Resolved{}, fmt.Errorf("existing managed Runtime is invalid or not empty; repair it before Airgap preparation; inspect it with sudo eva runtime validate: %w", err)
+		}
 	}
-	return managedruntime.BootstrapOnline(root)
+	return bootstrap(root)
 }
 
 func preflight(ctx context.Context) error {

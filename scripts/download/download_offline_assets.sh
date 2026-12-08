@@ -66,7 +66,7 @@ EVA_AGENT_SOURCE_NAME="$(eva_agent_source image "$EVA_AGENT_RELEASE")"
 
 EVA_AGENT_QDRANT_VALUES_URL="${EVA_AGENT_QDRANT_VALUES_URL:-${EVA_AGENT_RELEASE_BASE}/eva-agent-qdrant/${EVA_AGENT_QDRANT_VALUES_FILE}}"
 EVA_AGENT_VALUES_LAYOUT="$(eva_agent_values_layout "$EVA_AGENT_RELEASE")"
-agent_release_values_listing="$(eva_agent_release_values_paths "$EVA_AGENT_VALUES_LAYOUT")"
+agent_release_values_listing="$(eva_agent_release_values_paths "$EVA_AGENT_VALUES_LAYOUT" "$EVA_AGENT_VALUES_VERSION")"
 mapfile -t agent_release_values_paths <<< "$agent_release_values_listing"
 
 echo "[info] EVA Agent source=${EVA_AGENT_SOURCE_NAME}"

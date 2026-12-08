@@ -373,8 +373,9 @@ Local은 `eva local prepare --config FILE --yes`로 캐시·Runtime·Harbor와 �
 	소유권을 사용하며 완료 후 전체 경로·디렉터리·파일명·반입용 SHA-256을 표시한다. 다른 위치나 이름은
 	`--output FILE.tar.gz`로 지정한다. 기존 파일은 덮어쓰지 않으며 같은 Release의 다른 GPU
 	profile을 준비할 때는 파일명을 따로 지정한다.
-- `--vllm-profile`, `--yes`는 필수다. profile은 `A6000x1`, `L40sx1`,
-	`PRO5000x3`, `PRO6000-MIGx4` 중 하나이며 선택한 vLLM 이미지만 받는다. 모든 profile Values가
+- `--vllm-profile`, `--yes`는 필수다. profile은 `A6000x1`, `L40sx1`, `L40sx2`,
+	`PRO5000-72GBx2`, `PRO5000x3`, `PRO6000x1`, `PRO6000-MIGx4` 중 하나이며 선택한 vLLM 이미지만 받는다.
+	`L40sx2`와 `PRO5000-72GBx2`는 Agent Values 3.3.0 이상이 필요하다. 모든 profile Values가
 	포함되어도 실제 대상 GPU/MIG·설치 profile과 다르면 사용할 수 없다.
 - `--driver-package`는 선택 옵션이며 모든 profile의 기본 반입 패키지는 `nvidia-driver-580`이다.
 	GPU profile과 드라이버 패키지는 별도 선택이다. `nvidia-driver-NNN` 또는
@@ -389,8 +390,9 @@ Local은 `eva local prepare --config FILE --yes`로 캐시·Runtime·Harbor와 �
 - AWS credential은 `/var/lib/eva/credentials/aws_key.ini`를 재사용하고 STS로 검증한다. 없으면
 	대화형 숨김 입력을 사용하며 CLI Secret 옵션은 없다. 비대화형은 승인된 credential 파일이 필요하다.
 - Infra/App/IAM/Agent/Vision/Dock 패키지·Chart·helper, n8n 이미지, 모델, Harbor Qdrant snapshot,
-	Harbor offline installer도 준비한다. 기존 유효 Runtime은 재사용하며 없으면 **온라인 bootstrap의
-	APT/pip 호스트 변경**을 `--yes`로 승인한다. 손상된 Runtime은 먼저 복구한다.
+	Harbor offline installer도 준비한다. 기존 유효 Runtime은 재사용하며 경로가 없거나 빈 폴더이면
+	**온라인 bootstrap의 APT/pip 호스트 변경**을 `--yes`로 승인한다. 내용이 있는 불완전한 Runtime은
+	보존하고 중단한다. `sudo eva runtime validate`로 확인한 뒤 복구한다.
 - Docker/AWS 설치, Harbor 배포·이미지/snapshot 게시, GPU driver 설치·MIG 전환, Docker daemon
 	설정 변경은 하지 않는다. 대상의 cache 배치와 Repository 준비는 `eva local prepare`로 진행한다.
 - 출력 옆의 격리 임시 작업은 성공·실패 시 정리하고 resume하지 않는다. 기존 출력은 거부하며

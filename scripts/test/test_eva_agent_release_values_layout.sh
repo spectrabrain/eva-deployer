@@ -51,8 +51,14 @@ eva-agent-vllm/values-k3s.PRO5000x3.docker.yaml
 eva-agent-vllm/values-k3s.PRO5000x3.harbor.yaml
 eva-agent-vllm/values-k3s.PRO6000-MIGx4.docker.yaml
 eva-agent-vllm/values-k3s.PRO6000-MIGx4.harbor.yaml'
-[[ "$(eva_agent_release_values_paths legacy)" == "$expected_legacy" ]] || fail "legacy values paths differ"
-[[ "$(eva_agent_release_values_paths source-split)" == "$expected_split" ]] || fail "source-split values paths differ"
+expected_current="$expected_split
+eva-agent-vllm/values-k3s.L40sx2.docker.yaml
+eva-agent-vllm/values-k3s.L40sx2.harbor.yaml
+eva-agent-vllm/values-k3s.PRO5000-72GBx2.docker.yaml
+eva-agent-vllm/values-k3s.PRO5000-72GBx2.harbor.yaml"
+[[ "$(eva_agent_release_values_paths legacy 3.1.0)" == "$expected_legacy" ]] || fail "legacy values paths differ"
+[[ "$(eva_agent_release_values_paths source-split 3.2.0)" == "$expected_split" ]] || fail "source-split values paths differ"
+[[ "$(eva_agent_release_values_paths source-split 3.3.0)" == "$expected_current" ]] || fail "current values paths differ"
 for layout in legacy source-split; do
   for variant in source harbor; do
     [[ "$(eva_agent_values_file "$layout" eva-agent-vllm "$variant" PRO6000x1)" == "$(eva_agent_values_file "$layout" eva-agent-vllm "$variant" L40sx1)" ]] || fail "PRO6000x1 must reuse the published whole-GPU Values"
@@ -108,14 +114,14 @@ required_values() {
 split_required="$(run_required_check 3.2.0 install_eva_agent_dependencies.sh)"
 [[ "$(required_values <<<"$split_required")" == "$expected_split" ]] || fail "3.2.0 required Agent values differ"
 stable_required="$(run_required_check 3.3.0 install_eva_agent_dependencies.sh)"
-[[ "$(required_values <<<"$stable_required")" == "$expected_split" ]] || fail "3.3.0 required Agent values differ"
+[[ "$(required_values <<<"$stable_required")" == "$expected_current" ]] || fail "3.3.0 required Agent values differ"
 for chart in eva-agent eva-agent-vllm; do
   grep -Fxq "https://raw.githubusercontent.com/spectrabrain/eva-agent-chart/chartmuseum/$chart-3.3.0.tgz" \
     "$TMP_ROOT/required-3.3.0.log" || fail "stable $chart chart is missing from preparation"
 done
 hotfix_required="$(run_required_check 3.3.1 install_eva_agent_dependencies.sh 3.3.0)"
-[[ "$(required_values <<<"$hotfix_required")" == "$expected_split" ]] || fail "3.3.1 reused Values differ"
-grep -Fq '/develop/release/3.3.0/eva-agent/values-k3s.ecr.yaml' "$TMP_ROOT/required-3.3.1.log" || fail "3.3.1 does not reuse the pinned 3.3.0 Values"
+[[ "$(required_values <<<"$hotfix_required")" == "$expected_current" ]] || fail "3.3.1 reused Values differ"
+grep -Fq '/chartmuseum/release/3.3.0/eva-agent/values-k3s.ecr.yaml' "$TMP_ROOT/required-3.3.1.log" || fail "3.3.1 does not reuse the pinned 3.3.0 Values"
 for chart in eva-agent eva-agent-vllm; do
   grep -Fxq "https://raw.githubusercontent.com/spectrabrain/eva-agent-chart/chartmuseum/$chart-3.3.1.tgz" \
     "$TMP_ROOT/required-3.3.1.log" || fail "3.3.1 $chart chart is missing from preparation"
@@ -127,6 +133,12 @@ for expected in eva-agent/values-secret.yaml eva-agent-init/values-k3s.yaml eva-
 done
 run_required_check 3.2.0 eva-agent-vllm/values-k3s.L40sx1.harbor.yaml >/dev/null
 grep -Fq '[missing] status=404' "$TMP_ROOT/required-3.2.0.log.out" || fail "missing source-split asset was not reported"
+for profile in L40sx2 PRO5000-72GBx2; do
+  for variant in docker harbor; do
+    run_required_check 3.3.0 "eva-agent-vllm/values-k3s.$profile.$variant.yaml" >/dev/null
+    grep -Fq '[missing] status=404' "$TMP_ROOT/required-3.3.0.log.out" || fail "missing dual-GPU asset was not reported"
+  done
+done
 
 # The Agent role must choose the same files: Harbor variants for Repository
 # targets, upstream-source variants for online targets.

@@ -22,7 +22,9 @@ Base Release 압축을 풀고 포함된 installer로 EVA Tool을 설치한 뒤, 
 | 공간 | Bundle 파일, 다운로드 캐시와 검증용 압축 해제를 수용할 디스크 공간; 사용자 홈과 임시 공간 모두 확인 |
 
 `prepare`가 필요한 도구와 자산을 확인하며, 부족한 항목이 있으면 중단합니다.
-Runtime이 없으면 준비 서버에 온라인으로 설치하므로 APT/pip 변경이 가능한 서버를 사용합니다.
+Runtime 경로가 없거나 Tool 설치기가 만든 빈 폴더이면 준비 서버에 온라인으로 설치하므로
+APT/pip 변경이 가능한 서버를 사용합니다. 기존 유효 Runtime은 재사용합니다.
+내용이 있는 불완전한 Runtime은 보존하고 중단하므로 `sudo eva runtime validate`로 확인한 뒤 복구합니다.
 `sudo eva airgap prepare`는 저장된 AWS 인증을 검증하고, 인증이 없거나 검증에 실패하면
 AWS Access Key ID, AWS Secret Access Key와 Region을 입력받습니다. Secret은 화면에 표시하지
 않으며, Region의 기본값은 `ap-northeast-2`입니다. 검증된 인증은
@@ -57,9 +59,14 @@ Agent를 설치할 대상 서버의 GPU 구성으로 **GPU profile만 선택하�
 | --- | --- | --- | --- |
 | NVIDIA RTX A6000 | 1장 | 사용 안 함 | `A6000x1` |
 | NVIDIA L40S | 1장 | 사용 안 함 | `L40sx1` |
+| NVIDIA L40S | 2장 | 사용 안 함 | `L40sx2` |
+| NVIDIA RTX PRO 5000 Blackwell 72GB | 2장 | 사용 안 함 | `PRO5000-72GBx2` |
 | NVIDIA RTX PRO 5000 Blackwell | 3장 | 사용 안 함 | `PRO5000x3` |
 | NVIDIA RTX PRO 6000 Blackwell | 1장 | 4개 | `PRO6000-MIGx4` |
 | NVIDIA RTX PRO 6000 Blackwell | 1장 | 사용 안 함 | `PRO6000x1` |
+
+`L40sx2`와 `PRO5000-72GBx2`는 Agent Values 3.3.0 이상에서 지원합니다.
+Agent의 `chartmuseum/release/3.3.0`에 게시된 Docker/Harbor Values를 그대로 사용합니다.
 
 예를 들어 대상 서버가 L40S 1장이고 MIG를 사용하지 않으면 다음과 같이 실행합니다.
 
@@ -356,7 +363,7 @@ Agent/Vision을 선택하면 `eva install`이 GPU 상태를 확인하고 필요�
 RTX PRO 6000 1장은 `eva install configure`에서 MIG 사용 여부를 선택합니다.
 `targets.<target>.ansible.eva_gpu_mig_enabled: false`이면 전체 GPU를 재사용하고,
 `true`이면 `PRO6000-MIGx4`에 맞춰 MIG 4개를 구성합니다. 이미 맞는 구성은 재사용합니다.
-`A6000x1`, `L40sx1`, `PRO5000x3`에는 MIG를 적용하지 않습니다.
+`A6000x1`, `L40sx1`, `L40sx2`, `PRO5000-72GBx2`, `PRO5000x3`에는 MIG를 적용하지 않습니다.
 Agent는 1절에서 준비한 Bundle profile과 대상 구성이 같아야 합니다.
 
 설치 전에 GPU preflight만 실행하려면 `eva local prepare`를 완료한 뒤 **Local 설치 서버에서** 실행합니다.

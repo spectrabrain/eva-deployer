@@ -1072,7 +1072,7 @@ func TestServicePrepareRejectsOptionsBeforePreflight(t *testing.T) {
 }
 
 func TestValidateOptionsAcceptsSupportedProfilesAndDrivers(t *testing.T) {
-	for _, profile := range []string{"A6000x1", "L40sx1", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4"} {
+	for _, profile := range []string{"A6000x1", "L40sx1", "L40sx2", "PRO5000-72GBx2", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4"} {
 		for _, driver := range []string{"nvidia-driver-580", "nvidia-driver-580-open", "nvidia-driver-535"} {
 			t.Run(profile+"/"+driver, func(t *testing.T) {
 				options := Options{Output: filepath.Join(t.TempDir(), "bundle.tar.gz"), VLLMProfile: profile, DriverPackage: driver}
@@ -1260,6 +1260,18 @@ func TestPRO6000WholeGPUValuesReusePublishedSingleGPUProfile(t *testing.T) {
 	}
 }
 
+func TestDualGPUValuesUsePublishedProfileNames(t *testing.T) {
+	catalog := filepath.Join(t.TempDir(), "version.yaml")
+	archiveTestWriteFile(t, catalog, serviceTestYAML(t, map[string]string{"eva_agent_release": "3.3.1", "eva_agent_values_version": "3.3.0"}))
+	for _, profile := range []string{"L40sx2", "PRO5000-72GBx2"} {
+		got, err := vllmValuesFile(catalog, profile)
+		want := "values-k3s." + profile + ".docker.yaml"
+		if err != nil || got != want {
+			t.Fatalf("%s values = %q, %v; want %q", profile, got, err, want)
+		}
+	}
+}
+
 func TestTransportImageListUnionAndValidation(t *testing.T) {
 	root := t.TempDir()
 	for name, contents := range map[string]string{
@@ -1322,28 +1334,77 @@ func TestRunProcessUsesOnlyExplicitEnvironment(t *testing.T) {
 	}
 }
 
+func TestEnsureRuntimeBootstrapsAbsentAndEmptyDirectories(t *testing.T) {
+	source := serviceTestRuntime(t)
+	for _, kind := range []string{"absent", "empty"} {
+		t.Run(kind, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), "runtime")
+			if kind == "empty" {
+				if err := os.Mkdir(root, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			calls := 0
+			resolved, err := ensureRuntimeWithBootstrap(root, func(destination string) (managedruntime.Resolved, error) {
+				calls++
+				if destination != root {
+					t.Fatalf("bootstrap destination = %q; want %q", destination, root)
+				}
+				if _, err := os.Lstat(root); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("Runtime placeholder was not removed before bootstrap: %v", err)
+				}
+				// Install a real fixture payload without network or host changes.
+				return managedruntime.Install(source, destination)
+			})
+			if err != nil || calls != 1 || resolved.Root != root {
+				t.Fatalf("Runtime was not bootstrapped: %#v, calls=%d, err=%v", resolved, calls, err)
+			}
+			if _, err := managedruntime.Resolve(root); err != nil {
+				t.Fatalf("bootstrapped Runtime is invalid: %v", err)
+			}
+		})
+	}
+}
+
+func TestEnsureRuntimePropagatesBootstrapFailure(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "runtime")
+	if err := os.Mkdir(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	failure := errors.New("Runtime download failed")
+	if _, err := ensureRuntimeWithBootstrap(root, func(string) (managedruntime.Resolved, error) {
+		return managedruntime.Resolved{}, failure
+	}); !errors.Is(err, failure) {
+		t.Fatalf("bootstrap failure was not propagated: %v", err)
+	}
+}
+
 func TestEnsureRuntimeReusesValidAndRefusesInvalidExistingWithoutBootstrap(t *testing.T) {
 	root := serviceTestRuntime(t)
 	resolved, err := ensureRuntime(root)
 	if err != nil || resolved.Root != root || resolved.Descriptor.SchemaVersion != "v1" {
 		t.Fatalf("valid Runtime not reused: %#v, %v", resolved, err)
 	}
-	// Every negative path deliberately exists (including dangling links). Never
-	// call ensureRuntime with an absent root: that would invoke host bootstrap.
-	for _, kind := range []string{"empty directory", "bad descriptor", "regular file", "dangling symlink"} {
+	for _, kind := range []string{"nonempty directory", "bad descriptor", "regular file", "empty directory symlink", "dangling symlink"} {
 		t.Run(kind, func(t *testing.T) {
 			parent := t.TempDir()
 			path := filepath.Join(parent, "runtime")
 			switch kind {
-			case "empty directory", "bad descriptor":
+			case "nonempty directory", "bad descriptor":
 				if err := os.Mkdir(path, 0o755); err != nil {
 					t.Fatal(err)
 				}
 				if kind == "bad descriptor" {
 					archiveTestWriteFile(t, filepath.Join(path, "runtime.yaml"), []byte("schema_version: invalid\n"))
+				} else {
+					archiveTestWriteFile(t, filepath.Join(path, "preserve.txt"), []byte("unfinished Runtime\n"))
 				}
 			case "regular file":
 				archiveTestWriteFile(t, path, []byte("preserve invalid Runtime\n"))
+			case "empty directory symlink":
+				if err := os.Symlink(t.TempDir(), path); err != nil {
+					t.Fatal(err)
+				}
 			case "dangling symlink":
 				if err := os.Symlink("absent-target", path); err != nil {
 					t.Fatal(err)
@@ -1353,7 +1414,11 @@ func TestEnsureRuntimeReusesValidAndRefusesInvalidExistingWithoutBootstrap(t *te
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := ensureRuntime(path); err == nil || !strings.Contains(err.Error(), "existing managed Runtime is invalid") {
+			_, err = ensureRuntimeWithBootstrap(path, func(string) (managedruntime.Resolved, error) {
+				t.Fatal("invalid Runtime must not trigger bootstrap")
+				return managedruntime.Resolved{}, nil
+			})
+			if err == nil || !strings.Contains(err.Error(), "existing managed Runtime is invalid") {
 				t.Fatalf("damaged existing Runtime was not refused: %v", err)
 			}
 			after, err := os.Lstat(path)

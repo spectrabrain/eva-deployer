@@ -14,13 +14,12 @@ including reported development tools. It is not an assertion that every listed
 package is shipped in every installation. Solution product versions and component
 package versions are distinct; retain the versions stated in each supplied notice.
 
-The deployment catalog currently selects EVA App and EVA Vision 3.3.0 and EVA
-Agent 3.3.1. The supplied Agent 3.1.0 notice has not been established as an
+The deployment catalog currently selects EVA App, EVA IAM, and EVA Vision 3.4.0
+and EVA Agent 3.3.1. The supplied Agent 3.1.0 notice has not been established as an
 inventory of the catalog-selected Agent image. The Vision section reproduces
-the official notice shipped in the identified EVA Vision 3.4.0 image; it does
-not describe the catalog-selected Vision 3.3.0 image. Reconcile every product
-section with the exact distributed images and artifacts before relying on it
-as a complete notice inventory for another release.
+the official notice shipped in the identified EVA Vision 3.4.0 image. Reconcile
+every product section with the exact distributed images and artifacts before
+relying on it as a complete notice inventory for another release.
 
 The App section preserves the reviewed develop source snapshot and the supplied
 December 4, 2026 final v3.4.0 analysis and notices, covering 695 JavaScript and
@@ -65361,8 +65360,8 @@ References to "this document", numbered sections and repository paths below
 refer to the original EVA Vision notice; image paths refer to that pinned
 image. Only heading levels and internal link/anchor namespaces are adapted
 for this collection. Original license, copyright and attribution texts are
-preserved. This notice does not describe the catalog-selected Vision 3.3.0
-image or independently changed images.
+preserved. This notice applies to the pinned source image, not independently
+changed images.
 
 EVA Vision includes the third-party software listed below. Each component is licensed
 under its own terms, and those terms apply to that component. Except as described in

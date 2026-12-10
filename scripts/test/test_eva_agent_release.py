@@ -672,8 +672,8 @@ class AgentPublishedChartsTests(unittest.TestCase):
         cls.assets = Path(os.environ.get('EVA_AGENT_TEST_ASSETS', cls.work / 'assets'))
         cls.assets.mkdir(exist_ok=True)
         charts = {
-            'eva-agent-3.3.1.tgz': '0d6cbbfb695ae4ebdbd4fc7723ccad4293ec784062b5d43ccfc45bd80752f31d',
-            'eva-agent-vllm-3.3.1.tgz': '6f0cda0534a90191fdd1e3dc3ac169146dd4d35260f9956ef1364ba202e95448',
+            'eva-agent-3.4.0.tgz': '67a9a530c7832c2e3f720082367567807df1e0fd19a71ee7dcb91a54ccdfa3e3',
+            'eva-agent-vllm-3.4.0.tgz': 'f045c6f335a9bc3c12ed22b3de72898b47063fbafb21507c8e3da861716e74a7',
             'qdrant-1.18.2.tgz': '7ccdd09343a4b6f6546309e2d0ca31f8034f83883fd9362388d19b2a74fdcea0',
             'eva-agent-init-1.0.0.tgz': '86c08134d39888156285a23e78e2e2fbc26b88955d01db5543f424c349553169',
         }
@@ -714,7 +714,7 @@ class AgentPublishedChartsTests(unittest.TestCase):
                 destination.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, destination / filename)
             for (component, filename), data in self.raw_profiles.items():
-                destination = cache / 'eva-agent/release/3.3.1' / component
+                destination = cache / 'eva-agent/release/3.4.0' / component
                 destination.mkdir(parents=True, exist_ok=True)
                 (destination / filename).write_bytes(data)
             docker = work / 'bin/docker'
@@ -743,8 +743,8 @@ class AgentPublishedChartsTests(unittest.TestCase):
                     output = run(['bash', str(ROOT / 'scripts/download/download_eva_images.sh')], env=environment)
                     self.assertEqual(output.returncode, 0, output.stdout + output.stderr)
                     images = (cache / 'images/images-all.txt').read_text().splitlines()
-                    self.assertIn(ECR + ':3.3.1', images)
-                    self.assertFalse(any(image.startswith(ECR + ':') and image != ECR + ':3.3.1' for image in images))
+                    self.assertIn(ECR + ':3.4.0', images)
+                    self.assertFalse(any(image.startswith(ECR + ':') and image != ECR + ':3.4.0' for image in images))
                     self.assertIn('vllm/vllm-openai:v0.21.0', images)
                     self.assertIn('lmcache/lmstack-router:v0.1.10', images)
                     self.assertEqual(ORAS_IMAGE in images, source == 'harbor')
@@ -783,7 +783,7 @@ class AgentPublishedChartsTests(unittest.TestCase):
                         'repository_mode': mode, 'airgap_mode': remote, 'eva_agent_models_required': False,
                         'harbor_url': REGISTRY,
                         'eva_agent_image_repository': REGISTRY + '/custom/eva-agent' if remote else ECR,
-                        'eva_agent_image_tag': '3.3.1', 'eva_agent_nfs_share_path': '/data/share/eva-agent',
+                        'eva_agent_image_tag': '3.4.0', 'eva_agent_nfs_share_path': '/data/share/eva-agent',
                         'eva_agent_vllm_profile_values': profile_values,
                         'eva_agent_vllm_image_repository': REGISTRY + '/custom/vllm-openai' if remote else 'vllm/vllm-openai',
                         'eva_agent_vllm_image_tag': 'v0.21.0',
@@ -796,14 +796,14 @@ class AgentPublishedChartsTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     agent_base = self.work / 'agent-base.yaml'
                     agent_base.write_text(yaml.safe_dump(self.profiles['eva-agent', 'values-k3s.harbor.yaml' if remote else 'values-k3s.ecr.yaml']))
-                    output = run([self.helm, 'template', 'eva-agent', str(self.charts['eva-agent-3.3.1.tgz']), '-n', 'eva-agent',
+                    output = run([self.helm, 'template', 'eva-agent', str(self.charts['eva-agent-3.4.0.tgz']), '-n', 'eva-agent',
                                   '-f', str(agent_base), '-f', str(self.work / 'agent.yaml'), '--set', 'awsCredentialsSecretName=custom-aws'])
                     self.assertEqual(output.returncode, 0, output.stderr)
                     resources = list(yaml.safe_load_all(output.stdout))
                     self.assertFalse(any(item['kind'] in ['PersistentVolume', 'PersistentVolumeClaim'] for item in resources))
                     deployment = next(item for item in resources if item['kind'] == 'Deployment')
                     pod = deployment['spec']['template']['spec']
-                    self.assertEqual(pod['containers'][0]['image'], variables['eva_agent_image_repository'] + ':3.3.1')
+                    self.assertEqual(pod['containers'][0]['image'], variables['eva_agent_image_repository'] + ':3.4.0')
                     environment = {item['name']: item.get('value') for item in pod['containers'][0]['env']}
                     self.assertEqual(environment['VISION_ML_BASE_URL'], 'http://eva-vision.eva-vision:8000')
                     self.assertEqual(environment['MODEL_CATALOG_FILE'], 'config/model_catalog.json')
@@ -814,7 +814,7 @@ class AgentPublishedChartsTests(unittest.TestCase):
                     else:
                         self.assertIn('custom-aws', output.stdout)
                         self.assertIn('pre-install,pre-upgrade', output.stdout)
-                    output = run([self.helm, 'template', 'eva-agent-vllm', str(self.charts['eva-agent-vllm-3.3.1.tgz']),
+                    output = run([self.helm, 'template', 'eva-agent-vllm', str(self.charts['eva-agent-vllm-3.4.0.tgz']),
                                   '-n', 'eva-agent', '-f', str(self.work / 'vllm.yaml')])
                     self.assertEqual(output.returncode, 0, output.stderr)
                     resources = list(yaml.safe_load_all(output.stdout))
@@ -861,10 +861,10 @@ class AgentPublishedChartsTests(unittest.TestCase):
                 variables={'eva_managed_cluster':managed,'eva_agent_workspace_chart_values':workspace,
                            'eva_agent_cli_values_override':cli,'eva_agent_values_secret_stat':{'stat':{'exists':False}},
                            'eva_agent_generated_values_raw':{'results':[{'content':base64.b64encode(yaml.safe_dump(value).encode()).decode()}
-                             for value in [base,{'image':{'repository':ECR,'tag':'3.3.1'}}]]}}
+                             for value in [base,{'image':{'repository':ECR,'tag':'3.4.0'}}]]}}
                 result=ansible(self.work,selected,variables)
                 self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-                rendered=run([self.helm,'template','eva-agent',str(self.charts['eva-agent-3.3.1.tgz']),
+                rendered=run([self.helm,'template','eva-agent',str(self.charts['eva-agent-3.4.0.tgz']),
                               '-n','eva-agent','-f',str(self.work/'agent-effective.yaml')])
                 self.assertEqual(rendered.returncode,0,rendered.stderr)
                 deployment=next(doc for doc in yaml.safe_load_all(rendered.stdout) if doc['kind']=='Deployment')
@@ -891,7 +891,7 @@ class AgentPublishedChartsTests(unittest.TestCase):
                         'sharedPvcStorage':{'mode':'dynamic','storageClass':'nks-nas'}}}
                 result=ansible(self.work,selected,variables)
                 self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-                rendered=run([self.helm,'template','eva-agent-vllm',str(self.charts['eva-agent-vllm-3.3.1.tgz']),
+                rendered=run([self.helm,'template','eva-agent-vllm',str(self.charts['eva-agent-vllm-3.4.0.tgz']),
                               '-n','eva-agent','-f',str(self.work/'nks-vllm.yaml')])
                 self.assertEqual(rendered.returncode,0,rendered.stderr)
                 docs=list(yaml.safe_load_all(rendered.stdout))

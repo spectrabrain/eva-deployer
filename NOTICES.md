@@ -9,17 +9,18 @@ a license to EVA's own code or change any third-party license.
 
 The Deployer section covers the Go runtime and seven third-party Go modules used
 by the CLI, as identified by its module manifest and Go 1.26.11 build configuration.
-The Agent inventory preserves the supplied 3.1.0 notice scope,
-including reported development tools. It is not an assertion that every listed
-package is shipped in every installation. Solution product versions and component
-package versions are distinct; retain the versions stated in each supplied notice.
+The Agent section preserves the supplied EVA Agent 3.4.0 source-analysis
+notice, covering 87 Python packages and the source components identified there.
+Its stated scope is the Python 3.12 Linux CPU release candidate at Git e3923f72;
+it is not an independently verified inventory of the catalog-selected Agent image.
+Solution product versions and component package versions are distinct; retain
+the versions stated in each supplied notice.
 
-The deployment catalog currently selects EVA App, EVA IAM, and EVA Vision 3.4.0
-and EVA Agent 3.3.1. The supplied Agent 3.1.0 notice has not been established as an
-inventory of the catalog-selected Agent image. The Vision section reproduces
-the official notice shipped in the identified EVA Vision 3.4.0 image. Reconcile
-every product section with the exact distributed images and artifacts before
-relying on it as a complete notice inventory for another release.
+The deployment catalog currently selects EVA App, EVA IAM, EVA Vision, and
+EVA Agent 3.4.0. The Vision section reproduces the official notice shipped in
+the identified EVA Vision 3.4.0 image. Reconcile every product section with the
+exact distributed images and artifacts before relying on it as a complete
+notice inventory for another release.
 
 The App section preserves the reviewed develop source snapshot and the supplied
 December 4, 2026 final v3.4.0 analysis and notices, covering 695 JavaScript and
@@ -55,7 +56,7 @@ dependencies, toolchain, or solution notice inputs change.
 ## Contents
 
 - [EVA Deployer Tool](#eva-deployer)
-- [EVA Agent — supplied 3.1.0 notice](#eva-agent)
+- [EVA Agent — supplied 3.4.0 source-analysis notice](#eva-agent)
 - [EVA App — develop source and dependency-analysis notices](#eva-app)
   - [Frontend / JavaScript packages](#eva-app-frontend)
   - [Backend and helper / Python packages](#eva-app-backend)
@@ -1512,11 +1513,17 @@ Apache License
 <!-- BEGIN SUPPLIED SOLUTION NOTICES -->
 
 <a id="eva-agent"></a>
-## Third-Party Software Notices — EVA Agent 3.1.0
+## Third-Party Software Notices — EVA Agent 3.4.0
 
-This document lists the third-party packages identified in the supplied software
-compliance report. Each component retains its own license terms and copyright notices.
-The package inventory includes the development tools listed in that report.
+Source notice SHA-256: `84102bf997f321f918dd41bd422a0d5c10e15de44c75a800c6b0f0823c02d6c7`.
+The supplied notice identifies the Python 3.12 Linux CPU release candidate at
+Git `e3923f72`. It is reproduced as a source-analysis notice, not an independently
+verified inventory of the published Agent image. Only heading levels and internal
+link/anchor namespaces are adapted for this collection; original notices are preserved.
+
+This document lists the third-party packages identified in the EVA Agent 3.4.0
+software compliance report. Each component retains its own license terms and copyright notices.
+The package inventory covers the Python 3.12 Linux CPU release candidate at Git e3923f72.
 
 The report license column preserves the report classification. The upstream
 declaration and the full original texts identify the published release terms.
@@ -1535,102 +1542,102 @@ Contents:
 <a id="eva-agent-packages"></a>
 ### 1. Packages
 
-Packages: 92.
+Packages: 87.
 
 | Package | Version | License (report) | License (upstream) | License text | Project |
 |---|---|---|---|---|---|
-| aiohappyeyeballs | 2.7.1 | PSF-2.0 | PSF-2.0 | [L1](#eva-agent-l1) | https://github.com/aio-libs/aiohappyeyeballs |
-| aiohttp | 3.14.3 | Apache-2.0,MIT | Apache-2.0 AND MIT | [L2](#eva-agent-l2), [L3](#eva-agent-l3) | https://github.com/aio-libs/aiohttp/issues |
-| aiosignal | 1.4.0 | Apache-2.0 | Apache-2.0 | [L4](#eva-agent-l4) | https://github.com/aio-libs/aiosignal/issues |
-| annotated-doc | 0.0.5 | MIT | MIT | [L5](#eva-agent-l5), [L6](#eva-agent-l6) | https://github.com/fastapi/annotated-doc |
+| aiohappyeyeballs | 2.7.1 | Python Software Foundation License | PSF-2.0 | [L1](#eva-agent-l1), [L2](#eva-agent-l2) | https://github.com/aio-libs/aiohappyeyeballs |
+| aiohttp | 3.14.4 | Apache-2.0 AND MIT | Apache-2.0 AND MIT | [L3](#eva-agent-l3), [L4](#eva-agent-l4) | https://github.com/aio-libs/aiohttp/issues |
+| aiosignal | 1.4.0 | Apache Software License | Apache 2.0 | [L5](#eva-agent-l5) | https://github.com/aio-libs/aiosignal/issues |
+| annotated-doc | 0.0.5 | MIT | MIT | [L6](#eva-agent-l6) | https://github.com/fastapi/annotated-doc |
 | annotated-types | 0.8.0 | MIT | MIT | [L7](#eva-agent-l7) | https://github.com/annotated-types/annotated-types |
-| anyio | 4.14.2 | MIT | MIT | [L8](#eva-agent-l8), [L9](#eva-agent-l9) | https://github.com/agronholm/anyio |
-| attrs | 26.1.0 | MIT | MIT | [L10](#eva-agent-l10) | https://github.com/python-attrs/attrs |
-| azure-core | 1.41.0 | MIT | MIT | [L11](#eva-agent-l11) | https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/core/azure-core |
-| azure-identity | 1.25.3 | MIT | MIT | [L11](#eva-agent-l11) | https://github.com/Azure/azure-sdk-for-python |
-| azure-mgmt-cognitiveservices | 14.1.0 | MIT | MIT | [L11](#eva-agent-l11) | https://github.com/Azure/azure-sdk-for-python |
-| azure-mgmt-core | 1.6.0 | MIT | MIT | [L11](#eva-agent-l11), [L12](#eva-agent-l12), [L13](#eva-agent-l13) | https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/core/azure-mgmt-core |
-| backoff | 2.2.1 | MIT | MIT | [L14](#eva-agent-l14) | https://github.com/litl/backoff |
-| certifi | 2026.7.22 | MPL-2.0 | MPL-2.0 | [L15](#eva-agent-l15) | https://github.com/certifi/python-certifi |
-| cffi | 2.1.1 | MIT-0 | MIT-0 | [L16](#eva-agent-l16), [L17](#eva-agent-l17) | https://github.com/python-cffi/cffi |
-| charset-normalizer | 3.4.9 | MIT | MIT | [L18](#eva-agent-l18) | https://github.com/jawah/charset_normalizer |
-| click | 8.4.2 | BSD-3-Clause | BSD-3-Clause | [L19](#eva-agent-l19) | https://github.com/pallets/click/ |
-| cryptography | 50.0.0 | Apache-2.0 | Apache-2.0 OR BSD-3-Clause | [L20](#eva-agent-l20), [L21](#eva-agent-l21), [L22](#eva-agent-l22) | https://github.com/pyca/cryptography/ |
-| distro | 1.9.0 | Apache-2.0 | Apache-2.0 | [L23](#eva-agent-l23), [L24](#eva-agent-l24) | https://github.com/python-distro/distro |
-| dotenv | 0.9.9 | MIT | MIT | [L25](#eva-agent-l25), [L26](#eva-agent-l26) | https://github.com/pedroburon/dotenv |
-| durationpy | 0.10 | MIT | MIT | [L27](#eva-agent-l27) | https://github.com/icholy/durationpy/tarball/0.11 |
-| fastapi | 0.141.1 | MIT | MIT | [L28](#eva-agent-l28), [L29](#eva-agent-l29) | https://github.com/fastapi/fastapi |
-| frozenlist | 1.8.0 | Apache-2.0 | Apache-2.0 | [L4](#eva-agent-l4) | https://github.com/aio-libs/frozenlist/issues |
-| googleapis-common-protos | 1.75.0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30), [L31](#eva-agent-l31) | https://github.com/googleapis/google-cloud-python/tree/main/packages/googleapis-common-protos |
-| grpcio | 1.83.0 | Apache-2.0 | Apache-2.0 | [L32](#eva-agent-l32), [L33](#eva-agent-l33) | https://github.com/grpc/grpc |
-| gunicorn | 26.0.0 | MIT | MIT | [L34](#eva-agent-l34), [L35](#eva-agent-l35) | https://github.com/benoitc/gunicorn |
-| h11 | 0.16.0 | MIT | MIT | [L36](#eva-agent-l36) | https://github.com/python-hyper/h11 |
-| h2 | 4.4.1 | MIT | MIT | [L37](#eva-agent-l37) | https://github.com/python-hyper/h2/ |
-| hpack | 4.2.0 | MIT | MIT | [L38](#eva-agent-l38) | https://github.com/python-hyper/hpack/ |
-| httpcore | 1.0.9 | BSD-3-Clause | BSD-3-Clause | [L39](#eva-agent-l39), [L40](#eva-agent-l40) | https://github.com/encode/httpcore |
-| httpx | 0.28.1 | BSD-3-Clause | BSD-3-Clause | [L41](#eva-agent-l41), [L42](#eva-agent-l42) | https://github.com/encode/httpx |
-| hyperframe | 6.1.0 | MIT | MIT | [L38](#eva-agent-l38) | https://github.com/python-hyper/hyperframe/ |
-| idna | 3.18 | BSD-3-Clause | BSD-3-Clause | [L43](#eva-agent-l43) | https://github.com/kjd/idna |
-| isodate | 0.7.2 | BSD-3-Clause | See license texts | [L44](#eva-agent-l44), [L45](#eva-agent-l45) | https://github.com/gweis/isodate/ |
-| jiter | 0.16.0 | MIT | MIT | [L46](#eva-agent-l46) | https://github.com/pydantic/jiter/ |
-| jsonpatch | 1.33 | BSD-3-Clause | Modified BSD License | [L47](#eva-agent-l47), [L48](#eva-agent-l48), [L49](#eva-agent-l49) | https://github.com/stefankoegl/python-json-patch.git |
-| jsonpointer | 3.1.1 | BSD-3-Clause | Modified BSD License | [L50](#eva-agent-l50), [L51](#eva-agent-l51), [L49](#eva-agent-l49) | https://github.com/stefankoegl/python-json-pointer |
-| kubernetes | 36.0.3 | Apache-2.0 | Apache License Version 2.0 | [L52](#eva-agent-l52), [L53](#eva-agent-l53) | https://github.com/kubernetes-client/python |
-| langchain-core | 1.5.3 | MIT | MIT | [L54](#eva-agent-l54) | https://github.com/langchain-ai/langchain |
-| langchain-openai | 1.4.1 | MIT | MIT | [L55](#eva-agent-l55) | https://github.com/langchain-ai/langchain |
-| langchain-protocol | 0.0.18 | MIT | MIT | [L56](#eva-agent-l56) | https://github.com/langchain-ai/agent-protocol |
-| langfuse | 4.14.2 | MIT | MIT | [L57](#eva-agent-l57) | https://pypi.org/project/langfuse |
-| langgraph | 1.2.10 | MIT | MIT | [L58](#eva-agent-l58) | https://github.com/langchain-ai/langgraph/tree/main/libs/langgraph |
-| langgraph-checkpoint | 4.1.1 | MIT | MIT | [L58](#eva-agent-l58) | https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint |
-| langgraph-prebuilt | 1.1.0 | MIT | MIT | [L58](#eva-agent-l58) | https://github.com/langchain-ai/langgraph/tree/main/libs/prebuilt |
-| langgraph-sdk | 0.4.2 | MIT | MIT | [L58](#eva-agent-l58) | https://github.com/langchain-ai/langgraph/tree/main/libs/sdk-py |
-| langsmith | 0.10.15 | MIT | MIT | [L59](#eva-agent-l59), [L60](#eva-agent-l60), [L61](#eva-agent-l61) | https://github.com/langchain-ai/langsmith-sdk |
-| loguru | 0.7.3 | MIT | MIT | [L62](#eva-agent-l62) | https://github.com/Delgan/loguru |
-| msal | 1.37.0 | MIT | MIT | [L63](#eva-agent-l63) | https://github.com/AzureAD/microsoft-authentication-library-for-python |
-| msal-extensions | 1.3.1 | MIT | MIT | [L64](#eva-agent-l64) | https://pypi.org/project/msal-extensions |
-| msrest | 0.7.1 | MIT | MIT | [L12](#eva-agent-l12), [L65](#eva-agent-l65) | https://github.com/Azure/msrest-for-python |
-| multidict | 6.7.1 | Apache-2.0 | Apache License 2.0 | [L66](#eva-agent-l66) | https://github.com/aio-libs/multidict/issues |
-| numpy | 2.5.1 | BSD-3-Clause | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | [L67](#eva-agent-l67), [L68](#eva-agent-l68), [L69](#eva-agent-l69), [L70](#eva-agent-l70), [L71](#eva-agent-l71), [L72](#eva-agent-l72), [L73](#eva-agent-l73), [L74](#eva-agent-l74), [L75](#eva-agent-l75), [L76](#eva-agent-l76), [L77](#eva-agent-l77), [L78](#eva-agent-l78), [L79](#eva-agent-l79), [L80](#eva-agent-l80), [L81](#eva-agent-l81), [L82](#eva-agent-l82) | https://github.com/numpy/numpy |
-| oauthlib | 3.3.1 | BSD-3-Clause | BSD-3-Clause | [L83](#eva-agent-l83) | https://github.com/oauthlib/oauthlib |
-| openai | 2.53.0 | Apache-2.0 | Apache-2.0 | [L84](#eva-agent-l84) | https://github.com/openai/openai-python |
-| opencv-python-headless | 5.0.0.93 | MIT | Apache-2.0 | [L85](#eva-agent-l85), [L86](#eva-agent-l86) | https://github.com/opencv/opencv-python |
-| opentelemetry-api | 1.44.0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30) | https://github.com/open-telemetry/opentelemetry-python |
-| opentelemetry-exporter-otlp-proto-common | 1.44.0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30) | https://github.com/open-telemetry/opentelemetry-python |
-| opentelemetry-exporter-otlp-proto-http | 1.44.0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30) | https://github.com/open-telemetry/opentelemetry-python |
-| opentelemetry-proto | 1.44.0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30) | https://github.com/open-telemetry/opentelemetry-python |
-| opentelemetry-sdk | 1.44.0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30) | https://github.com/open-telemetry/opentelemetry-python |
-| opentelemetry-semantic-conventions | 0.65b0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30) | https://github.com/open-telemetry/opentelemetry-python |
-| orjson | 3.11.9 | Apache-2.0,MPL-2.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | [L87](#eva-agent-l87), [L88](#eva-agent-l88), [L89](#eva-agent-l89), [L90](#eva-agent-l90) | https://github.com/ijl/orjson |
-| ormsgpack | 1.12.2 | Apache-2.0 | Apache-2.0 OR MIT | [L87](#eva-agent-l87), [L88](#eva-agent-l88), [L91](#eva-agent-l91) | https://github.com/ormsgpack/ormsgpack |
-| packaging | 26.2 | Apache-2.0 | Apache-2.0 OR BSD-2-Clause | [L92](#eva-agent-l92), [L93](#eva-agent-l93), [L94](#eva-agent-l94) | https://github.com/pypa/packaging |
-| portalocker | 3.2.0 | BSD-3-Clause | BSD-3-Clause | [L95](#eva-agent-l95) | https://github.com/wolph/portalocker/ |
-| propcache | 0.5.2 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30), [L96](#eva-agent-l96) | https://github.com/aio-libs/propcache/issues |
-| protobuf | 7.35.1 | BSD-3-Clause | 3-Clause BSD License | [L97](#eva-agent-l97), [L98](#eva-agent-l98) | https://developers.google.com/protocol-buffers/ |
-| pycparser | 3.0 | BSD-3-Clause | BSD-3-Clause | [L99](#eva-agent-l99) | https://github.com/eliben/pycparser |
-| pydantic | 2.13.4 | MIT | MIT | [L100](#eva-agent-l100) | https://github.com/pydantic/pydantic |
-| pydantic-core | 2.46.4 | MIT | MIT | [L101](#eva-agent-l101) | https://github.com/pydantic/pydantic/tree/main/pydantic-core |
-| pyjwt | 2.13.0 | MIT | MIT | [L102](#eva-agent-l102), [L103](#eva-agent-l103), [L104](#eva-agent-l104) | https://github.com/jpadilla/pyjwt |
-| python-dateutil | 2.9.0.post0 | Apache-2.0 | Dual License | [L105](#eva-agent-l105), [L106](#eva-agent-l106) | https://github.com/dateutil/dateutil |
-| python-dotenv | 1.2.2 | BSD-3-Clause | BSD-3-Clause | [L107](#eva-agent-l107) | https://github.com/theskumar/python-dotenv |
-| pyyaml | 6.0.3 | MIT | MIT | [L108](#eva-agent-l108), [L109](#eva-agent-l109) | https://github.com/yaml/pyyaml |
-| qdrant-client | 1.18.0 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30) | https://github.com/qdrant/qdrant-client |
-| regex | 2026.7.19 | Apache-2.0,CNRI-Python | Apache-2.0 AND CNRI-Python | [L110](#eva-agent-l110), [L111](#eva-agent-l111) | https://github.com/mrabarnett/mrab-regex |
-| requests | 2.34.2 | Apache-2.0 | Apache-2.0 | [L112](#eva-agent-l112), [L113](#eva-agent-l113), [L114](#eva-agent-l114) | https://github.com/psf/requests |
-| requests-oauthlib | 2.0.0 | ISC | ISC | [L115](#eva-agent-l115) | https://github.com/requests/requests-oauthlib |
-| requests-toolbelt | 1.0.0 | Apache-2.0 | Apache-2.0 | [L116](#eva-agent-l116), [L117](#eva-agent-l117) | https://github.com/requests/toolbelt |
-| six | 1.17.0 | MIT | MIT | [L118](#eva-agent-l118) | https://github.com/benjaminp/six |
-| sniffio | 1.3.1 | MIT | MIT OR Apache-2.0 | [L119](#eva-agent-l119), [L30](#eva-agent-l30), [L120](#eva-agent-l120) | https://github.com/python-trio/sniffio |
-| starlette | 1.3.1 | BSD-3-Clause | BSD-3-Clause | [L121](#eva-agent-l121), [L122](#eva-agent-l122) | https://github.com/Kludex/starlette |
-| tenacity | 9.1.4 | Apache-2.0 | Apache-2.0 | [L30](#eva-agent-l30), [L123](#eva-agent-l123) | https://github.com/jd/tenacity |
-| tiktoken | 0.13.0 | MIT | MIT | [L124](#eva-agent-l124) | https://github.com/openai/tiktoken |
-| typing-extensions | 4.16.0 | Python-2.0 | PSF-2.0 | [L1](#eva-agent-l1) | https://github.com/python/typing_extensions |
-| typing-inspection | 0.4.2 | MIT | MIT | [L125](#eva-agent-l125) | https://github.com/pydantic/typing-inspection |
-| urllib3 | 2.7.0 | MIT | MIT | [L126](#eva-agent-l126) | https://github.com/urllib3/urllib3 |
-| uuid-utils | 0.17.0 | BSD-3-Clause | BSD-3-Clause | [L60](#eva-agent-l60), [L127](#eva-agent-l127) | https://github.com/aminalaee/uuid-utils |
-| uvicorn | 0.32.1 | BSD-3-Clause | BSD-3-Clause | [L128](#eva-agent-l128), [L129](#eva-agent-l129) | https://github.com/encode/uvicorn |
-| websocket-client | 1.9.0 | Apache-2.0 | Apache-2.0 | [L130](#eva-agent-l130), [L131](#eva-agent-l131) | https://github.com/websocket-client/websocket-client/ |
-| websockets | 15.0.1 | BSD-3-Clause | BSD-3-Clause | [L132](#eva-agent-l132) | https://github.com/python-websockets/websockets |
-| wrapt | 2.3.0 | BSD-2-Clause | BSD-2-Clause | [L133](#eva-agent-l133) | https://github.com/GrahamDumpleton/wrapt |
+| anyio | 4.14.2 | MIT | MIT | [L8](#eva-agent-l8) | https://github.com/agronholm/anyio |
+| attrs | 26.1.0 | MIT | MIT | [L9](#eva-agent-l9) | https://github.com/python-attrs/attrs |
+| backoff | 2.2.1 | MIT | MIT | [L10](#eva-agent-l10) | https://github.com/litl/backoff |
+| certifi | 2026.10.19 | MPL-2.0 | MPL-2.0 | [L11](#eva-agent-l11) | https://github.com/certifi/python-certifi |
+| charset-normalizer | 3.4.9 | MIT | MIT | [L12](#eva-agent-l12) | https://github.com/jawah/charset_normalizer |
+| click | 8.4.2 | BSD-3-Clause | BSD-3-Clause | [L13](#eva-agent-l13) | https://github.com/pallets/click/ |
+| distro | 1.9.0 | Apache Software License | Apache License, Version 2.0 | [L14](#eva-agent-l14), [L15](#eva-agent-l15) | https://github.com/python-distro/distro |
+| dotenv | 0.9.9 | MIT | UNKNOWN | [L16](#eva-agent-l16) | https://github.com/pedroburon/dotenv |
+| durationpy | 0.10 | MIT | MIT | [L17](#eva-agent-l17) | https://github.com/icholy/durationpy/tarball/0.10 |
+| fastapi | 0.141.1 | MIT | MIT | [L18](#eva-agent-l18) | https://github.com/fastapi/fastapi |
+| frozenlist | 1.8.0 | Apache-2.0 | Apache-2.0 | [L5](#eva-agent-l5) | https://github.com/aio-libs/frozenlist/issues |
+| googleapis-common-protos | 1.75.0 | Apache Software License | Apache 2.0 | [L19](#eva-agent-l19), [L20](#eva-agent-l20) | https://github.com/googleapis/google-cloud-python/tree/main/packages/googleapis-common-protos |
+| grpcio | 1.83.0 | Apache-2.0 | Apache-2.0 | [L21](#eva-agent-l21), [L22](#eva-agent-l22) | https://github.com/grpc/grpc |
+| gunicorn | 27.0.1 | MIT | MIT | [L23](#eva-agent-l23) | https://github.com/benoitc/gunicorn |
+| h11 | 0.16.0 | MIT | MIT | [L24](#eva-agent-l24) | https://github.com/python-hyper/h11 |
+| h2 | 4.4.1 | MIT | MIT | [L25](#eva-agent-l25) | https://github.com/python-hyper/h2/ |
+| hpack | 4.2.0 | MIT | MIT | [L26](#eva-agent-l26) | https://github.com/python-hyper/hpack/ |
+| httpcore | 1.0.9 | BSD-3-Clause | BSD-3-Clause | [L27](#eva-agent-l27), [L28](#eva-agent-l28) | https://github.com/encode/httpcore |
+| httpx | 0.28.1 | BSD License | BSD-3-Clause | [L29](#eva-agent-l29), [L30](#eva-agent-l30) | https://github.com/encode/httpx |
+| hyperframe | 6.1.0 | MIT | MIT | [L26](#eva-agent-l26) | https://github.com/python-hyper/hyperframe/ |
+| idna | 3.18 | BSD-3-Clause | BSD-3-Clause | [L31](#eva-agent-l31) | https://github.com/kjd/idna |
+| jiter | 0.16.0 | MIT | MIT | [L32](#eva-agent-l32) | https://github.com/pydantic/jiter/ |
+| jsonpatch | 1.33 | BSD License | Modified BSD License | [L33](#eva-agent-l33), [L34](#eva-agent-l34) | https://github.com/stefankoegl/python-json-patch.git |
+| jsonpointer | 3.1.1 | BSD License | Modified BSD License | [L35](#eva-agent-l35), [L36](#eva-agent-l36) | https://github.com/stefankoegl/python-json-pointer |
+| kubernetes | 36.0.3 | Apache Software License | Apache License Version 2.0 | [L37](#eva-agent-l37) | https://github.com/kubernetes-client/python |
+| langchain | 1.4.0 | MIT | MIT | [L38](#eva-agent-l38) | https://github.com/langchain-ai/langchain |
+| langchain-core | 1.6.2 | MIT | MIT | [L38](#eva-agent-l38) | https://github.com/langchain-ai/langchain |
+| langchain-openai | 1.4.1 | MIT | MIT | [L39](#eva-agent-l39) | https://github.com/langchain-ai/langchain |
+| langchain-protocol | 0.0.18 | MIT | MIT | [L40](#eva-agent-l40) | https://github.com/langchain-ai/agent-protocol |
+| langfuse | 4.14.2 | MIT | MIT | [L41](#eva-agent-l41) | https://pypi.org/project/langfuse |
+| langgraph | 1.2.14 | MIT | MIT | [L42](#eva-agent-l42) | https://github.com/langchain-ai/langgraph/tree/main/libs/langgraph |
+| langgraph-checkpoint | 4.1.1 | MIT | MIT | [L42](#eva-agent-l42) | https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint |
+| langgraph-prebuilt | 1.1.0 | MIT | MIT | [L42](#eva-agent-l42) | https://github.com/langchain-ai/langgraph/tree/main/libs/prebuilt |
+| langgraph-sdk | 0.4.6 | MIT | MIT | [L42](#eva-agent-l42) | https://github.com/langchain-ai/langgraph/tree/main/libs/sdk-py |
+| langsmith | 0.10.15 | MIT | MIT | [L43](#eva-agent-l43), [L44](#eva-agent-l44), [L45](#eva-agent-l45), [L46](#eva-agent-l46) | https://github.com/langchain-ai/langsmith-sdk |
+| loguru | 0.7.3 | MIT | MIT License | [L47](#eva-agent-l47) | https://github.com/Delgan/loguru |
+| multidict | 6.9.1 | Apache-2.0 | Apache License 2.0 | [L3](#eva-agent-l3) | https://github.com/aio-libs/multidict/issues |
+| numpy | 2.5.1 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | [L48](#eva-agent-l48), [L49](#eva-agent-l49), [L50](#eva-agent-l50), [L51](#eva-agent-l51), [L52](#eva-agent-l52), [L53](#eva-agent-l53), [L54](#eva-agent-l54), [L55](#eva-agent-l55), [L56](#eva-agent-l56), [L57](#eva-agent-l57), [L58](#eva-agent-l58), [L59](#eva-agent-l59), [L60](#eva-agent-l60), [L61](#eva-agent-l61), [L62](#eva-agent-l62), [L63](#eva-agent-l63), [L64](#eva-agent-l64) | https://github.com/numpy/numpy |
+| oauthlib | 4.0.1 | BSD-3-Clause | BSD-3-Clause | [L65](#eva-agent-l65) | https://github.com/oauthlib/oauthlib |
+| openai | 2.53.0 | Apache Software License | Apache-2.0 | [L66](#eva-agent-l66) | https://github.com/openai/openai-python |
+| opencv-python-headless | 5.0.0.93 | Apache Software License | Apache 2.0 | [L67](#eva-agent-l67), [L68](#eva-agent-l68) | https://github.com/opencv/opencv-python |
+| opentelemetry-api | 1.45.2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| opentelemetry-exporter-http-transport | 0.66b2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| opentelemetry-exporter-otlp-common | 0.66b2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| opentelemetry-exporter-otlp-proto-common | 1.45.2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| opentelemetry-exporter-otlp-proto-http | 1.45.2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| opentelemetry-proto | 1.45.2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| opentelemetry-sdk | 1.45.2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| opentelemetry-semantic-conventions | 0.66b2 | Apache-2.0 | Apache-2.0 | [L69](#eva-agent-l69), [L70](#eva-agent-l70) | https://github.com/open-telemetry/opentelemetry-python |
+| orjson | 3.11.9 | MPL-2.0 AND (Apache-2.0 OR MIT) | MPL-2.0 AND (Apache-2.0 OR MIT) | [L71](#eva-agent-l71), [L72](#eva-agent-l72), [L73](#eva-agent-l73), [L74](#eva-agent-l74) | https://github.com/ijl/orjson |
+| ormsgpack | 1.12.2 | Apache-2.0 OR MIT | Apache-2.0 OR MIT | [L71](#eva-agent-l71), [L72](#eva-agent-l72), [L75](#eva-agent-l75) | https://github.com/ormsgpack/ormsgpack |
+| packaging | 26.2 | Apache-2.0 OR BSD-2-Clause | Apache-2.0 OR BSD-2-Clause | [L76](#eva-agent-l76), [L77](#eva-agent-l77), [L78](#eva-agent-l78) | https://github.com/pypa/packaging |
+| portalocker | 3.2.0 | BSD-3-Clause | BSD-3-Clause | [L79](#eva-agent-l79) | https://github.com/wolph/portalocker/ |
+| propcache | 0.5.2 | Apache Software License | Apache-2.0 | [L19](#eva-agent-l19), [L80](#eva-agent-l80) | https://github.com/aio-libs/propcache/issues |
+| protobuf | 7.35.1 | BSD-3-Clause | 3-Clause BSD License | [L81](#eva-agent-l81) | https://developers.google.com/protocol-buffers/ |
+| pydantic | 2.13.4 | MIT | MIT | [L82](#eva-agent-l82) | https://github.com/pydantic/pydantic |
+| pydantic-core | 2.46.4 | MIT | MIT | [L83](#eva-agent-l83) | https://github.com/pydantic/pydantic/tree/main/pydantic-core |
+| python-dateutil | 2.9.0.post0 | BSD License | Dual License | [L84](#eva-agent-l84), [L85](#eva-agent-l85) | https://github.com/dateutil/dateutil |
+| python-dotenv | 1.2.2 | BSD-3-Clause | BSD-3-Clause | [L86](#eva-agent-l86) | https://github.com/theskumar/python-dotenv |
+| pyyaml | 6.0.3 | MIT | MIT | [L87](#eva-agent-l87) | https://github.com/yaml/pyyaml |
+| qdrant-client | 1.18.0 | Apache Software License | Apache-2.0 | [L69](#eva-agent-l69) | https://github.com/qdrant/qdrant-client |
+| regex | 2026.12.6 | Apache-2.0 AND CNRI-Python | Apache-2.0 AND CNRI-Python | [L88](#eva-agent-l88), [L89](#eva-agent-l89) | https://github.com/mrabarnett/mrab-regex |
+| requests | 2.34.2 | Apache Software License | Apache-2.0 | [L90](#eva-agent-l90), [L91](#eva-agent-l91) | https://github.com/psf/requests |
+| requests-oauthlib | 2.0.0 | ISC | ISC | [L92](#eva-agent-l92) | https://github.com/requests/requests-oauthlib |
+| requests-toolbelt | 1.0.0 | Apache Software License | Apache 2.0 | [L93](#eva-agent-l93), [L94](#eva-agent-l94) | https://github.com/requests/toolbelt |
+| six | 1.17.0 | MIT | MIT | [L95](#eva-agent-l95) | https://github.com/benjaminp/six |
+| sniffio | 1.3.1 | MIT OR Apache-2.0 | MIT OR Apache-2.0 | [L96](#eva-agent-l96), [L19](#eva-agent-l19), [L97](#eva-agent-l97) | https://github.com/python-trio/sniffio |
+| starlette | 1.3.1 | BSD-3-Clause | BSD-3-Clause | [L98](#eva-agent-l98), [L99](#eva-agent-l99) | https://github.com/Kludex/starlette |
+| tenacity | 9.1.4 | Apache Software License | Apache 2.0 | [L100](#eva-agent-l100), [L101](#eva-agent-l101) | https://github.com/jd/tenacity |
+| tiktoken | 0.13.0 | MIT | MIT | [L102](#eva-agent-l102) | https://github.com/openai/tiktoken |
+| tqdm | 4.70.0 | MPL-2.0 AND MIT | MPL-2.0 AND MIT | [L103](#eva-agent-l103), [L104](#eva-agent-l104) | https://github.com/tqdm/tqdm |
+| typing-extensions | 4.16.0 | PSF-2.0 | PSF-2.0 | [L1](#eva-agent-l1), [L2](#eva-agent-l2) | https://github.com/python/typing_extensions |
+| typing-inspection | 0.4.2 | MIT | MIT | [L105](#eva-agent-l105) | https://github.com/pydantic/typing-inspection |
+| urllib3 | 2.8.0 | MIT | MIT | [L106](#eva-agent-l106) | https://github.com/urllib3/urllib3 |
+| uuid-utils | 0.17.0 | BSD-3-Clause | BSD-3-Clause | [L45](#eva-agent-l45) | https://github.com/aminalaee/uuid-utils |
+| uvicorn | 0.32.1 | BSD License | BSD-3-Clause | [L107](#eva-agent-l107), [L108](#eva-agent-l108) | https://github.com/encode/uvicorn |
+| websocket-client | 1.9.0 | Apache Software License | Apache-2.0 | [L109](#eva-agent-l109) | https://github.com/websocket-client/websocket-client/ |
+| websockets | 15.0.1 | BSD License | BSD-3-Clause | [L110](#eva-agent-l110) | https://github.com/python-websockets/websockets |
+| wrapt | 2.3.0 | BSD-2-Clause | BSD-2-Clause | [L111](#eva-agent-l111) | https://github.com/GrahamDumpleton/wrapt |
+| xxhash | 3.8.1 | BSD-2-Clause | BSD-2-Clause | [L112](#eva-agent-l112) | https://github.com/ifduyue/python-xxhash |
+| yarl | 1.25.1 | Apache-2.0 | Apache-2.0 | [L19](#eva-agent-l19), [L80](#eva-agent-l80) | https://github.com/aio-libs/yarl/issues |
+| zstandard | 0.25.0 | BSD-3-Clause | BSD-3-Clause | [L113](#eva-agent-l113) | https://github.com/indygreg/python-zstandard |
+
+Source archives for packages marked for source provision in the report:
+
+- certifi 2026.10.19 — <https://files.pythonhosted.org/packages/a6/bd/1436c50cc46699de0230fbaacc1d1de7bfec413176099949e9d5112e88f2/certifi-2026.10.19.tar.gz>
+- orjson 3.11.9 — <https://files.pythonhosted.org/packages/7e/0c/964746fcafbd16f8ff53219ad9f6b412b34f345c75f384ad434ceaadb538/orjson-3.11.9.tar.gz>
 
 ---
 
@@ -1639,8 +1646,15 @@ Packages: 92.
 
 | Component | Version | Source path | License (report) | License text |
 |---|---|---|---|---|
-| production-stack | vllm-stack-0.0.8 | deploy/helm/charts/eva-agent-vllm/templates/configmap.yaml | Apache-2.0 | [L30](#eva-agent-l30) |
-| production-stack | vllm-stack-0.0.8 | deploy/helm/charts/eva-agent-vllm/templates/ingress.yaml | Apache-2.0 | [L30](#eva-agent-l30) |
+| production-stack | vllm-stack-0.0.8 | deploy/helm/charts/eva-agent-vllm/templates/configmap.yaml | Apache-2.0 | [L69](#eva-agent-l69) |
+| helm-charts | renovate-39.171.0 | deploy/helm/charts/eva-agent-vllm/templates/extra-objects.yaml | AGPL-3.0-only | [L114](#eva-agent-l114), [L69](#eva-agent-l69) |
+| production-stack | vllm-stack-0.0.8 | deploy/helm/charts/eva-agent-vllm/templates/ingress.yaml | Apache-2.0 | [L69](#eva-agent-l69) |
+
+The `extra-objects.yaml` template came through Production Stack vllm-stack-0.1.10.
+Its contents match the Renovate chart template identified in the compliance report.
+Both upstream license texts are referenced for that file.
+
+- Renovate Helm Chart 39.171.0 source archive — <https://github.com/renovatebot/helm-charts/archive/refs/tags/renovate-39.171.0.tar.gz>
 
 ---
 
@@ -1940,13 +1954,28 @@ PERFORMANCE OF THIS SOFTWARE.
 ````
 
 <a id="eva-agent-l2"></a>
-#### L2. LICENSE.txt
+#### L2. Copyright attribution supplied in compliance report
 
-Applies to: aiohttp 3.14.3
+Applies to: aiohappyeyeballs 2.7.1, typing-extensions 4.16.0
 
 Sources:
 
-- aiohttp 3.14.3 — <https://files.pythonhosted.org/packages/52/b7/7cd31f29d6055bd711ae6e669367fba6f5ae9de463910a793e30556a8db7/aiohttp-3.14.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `aiohttp-3.14.3.dist-info/licenses/LICENSE.txt`
+- aiohappyeyeballs 2.7.1 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- typing-extensions 4.16.0 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+
+````text
+CPython-derived portions: Copyright (c) 2001–2023 Python Software Foundation. All rights reserved.
+````
+
+<a id="eva-agent-l3"></a>
+#### L3. LICENSE.txt
+
+Applies to: aiohttp 3.14.4, multidict 6.9.1
+
+Sources:
+
+- aiohttp 3.14.4 — <https://files.pythonhosted.org/packages/11/6c/a7a42701d9ea319140a3d44a24ec72a00b0b46d1b899b26d8a705e65bdd8/aiohttp-3.14.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `aiohttp-3.14.4.dist-info/licenses/LICENSE.txt`
+- multidict 6.9.1 — <https://files.pythonhosted.org/packages/ed/5b/db08419c1e1f7c9d60cfd2787b2b517d7ae4ebbda8281b48a33eb5141467/multidict-6.9.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `multidict-6.9.1.dist-info/licenses/LICENSE`
 
 ````text
 Apache License
@@ -2152,14 +2181,14 @@ Apache License
    limitations under the License.
 ````
 
-<a id="eva-agent-l3"></a>
-#### L3. LICENSE
+<a id="eva-agent-l4"></a>
+#### L4. LICENSE
 
-Applies to: aiohttp 3.14.3
+Applies to: aiohttp 3.14.4
 
 Sources:
 
-- aiohttp 3.14.3 — <https://files.pythonhosted.org/packages/52/b7/7cd31f29d6055bd711ae6e669367fba6f5ae9de463910a793e30556a8db7/aiohttp-3.14.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `aiohttp-3.14.3.dist-info/licenses/vendor/llhttp/LICENSE`
+- aiohttp 3.14.4 — <https://files.pythonhosted.org/packages/11/6c/a7a42701d9ea319140a3d44a24ec72a00b0b46d1b899b26d8a705e65bdd8/aiohttp-3.14.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `aiohttp-3.14.4.dist-info/licenses/vendor/llhttp/LICENSE`
 
 ````text
 MIT License
@@ -2186,15 +2215,15 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l4"></a>
-#### L4. LICENSE
+<a id="eva-agent-l5"></a>
+#### L5. LICENSE
 
 Applies to: aiosignal 1.4.0, frozenlist 1.8.0
 
 Sources:
 
 - aiosignal 1.4.0 — <https://files.pythonhosted.org/packages/fb/76/641ae371508676492379f16e2fa48f4e2c11741bd63c48be4b12a6b09cba/aiosignal-1.4.0-py3-none-any.whl> — `aiosignal-1.4.0.dist-info/licenses/LICENSE`
-- frozenlist 1.8.0 — <https://files.pythonhosted.org/packages/9a/9a/e35b4a917281c0b8419d4207f4334c8e8c5dbf4f3f5f9ada73958d937dcc/frozenlist-1.8.0-py3-none-any.whl> — `frozenlist-1.8.0.dist-info/licenses/LICENSE`
+- frozenlist 1.8.0 — <https://files.pythonhosted.org/packages/6a/bd/d91c5e39f490a49df14320f4e8c80161cfcce09f1e2cde1edd16a551abb3/frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl> — `frozenlist-1.8.0.dist-info/licenses/LICENSE`
 
 ````text
 Apache License
@@ -2400,8 +2429,8 @@ Apache License
    limitations under the License.
 ````
 
-<a id="eva-agent-l5"></a>
-#### L5. LICENSE
+<a id="eva-agent-l6"></a>
+#### L6. LICENSE
 
 Applies to: annotated-doc 0.0.5
 
@@ -2431,21 +2460,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-````
-
-<a id="eva-agent-l6"></a>
-#### L6. Copyright attribution supplied in compliance report
-
-Applies to: annotated-doc 0.0.5
-
-Sources:
-
-- annotated-doc 0.0.5 — osc/fosslight_report_eva-agent.xlsx — SBOM row 12 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2025 Sebastian Ramirez
 ````
 
 <a id="eva-agent-l7"></a>
@@ -2514,22 +2528,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
 <a id="eva-agent-l9"></a>
-#### L9. Copyright attribution supplied in compliance report
-
-Applies to: anyio 4.14.2
-
-Sources:
-
-- anyio 4.14.2 — osc/fosslight_report_eva-agent.xlsx — SBOM row 14 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2018 Alex Gronholm
-````
-
-<a id="eva-agent-l10"></a>
-#### L10. LICENSE
+#### L9. LICENSE
 
 Applies to: attrs 26.1.0
 
@@ -2561,94 +2560,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l11"></a>
-#### L11. LICENSE
-
-Applies to: azure-core 1.41.0, azure-identity 1.25.3, azure-mgmt-cognitiveservices 14.1.0, azure-mgmt-core 1.6.0
-
-Sources:
-
-- azure-core 1.41.0 — <https://files.pythonhosted.org/packages/5b/db/325c6d7312d2200251c52323878281045aaffcb5586612296484e4280eaa/azure_core-1.41.0-py3-none-any.whl> — `azure_core-1.41.0.dist-info/licenses/LICENSE`
-- azure-identity 1.25.3 — <https://files.pythonhosted.org/packages/49/9a/417b3a533e01953a7c618884df2cb05a71e7b68bdbce4fbdb62349d2a2e8/azure_identity-1.25.3-py3-none-any.whl> — `azure_identity-1.25.3.dist-info/licenses/LICENSE`
-- azure-mgmt-cognitiveservices 14.1.0 — <https://files.pythonhosted.org/packages/d3/25/ed6bbc01a03991255dd22aa41091360d225f1be20c88710af0f4a6c27459/azure_mgmt_cognitiveservices-14.1.0-py3-none-any.whl> — `azure_mgmt_cognitiveservices-14.1.0.dist-info/licenses/LICENSE`
-- azure-mgmt-core 1.6.0 — <https://files.pythonhosted.org/packages/a0/26/c79f962fd3172b577b6f38685724de58b6b4337a51d3aad316a43a4558c6/azure_mgmt_core-1.6.0-py3-none-any.whl> — `azure_mgmt_core-1.6.0.dist-info/LICENSE`
-
-````text
-Copyright (c) Microsoft Corporation.
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-````
-
-<a id="eva-agent-l12"></a>
-#### L12. LICENSE.md
-
-Applies to: azure-mgmt-core 1.6.0, msrest 0.7.1
-
-Sources:
-
-- azure-mgmt-core 1.6.0 — <https://files.pythonhosted.org/packages/a0/26/c79f962fd3172b577b6f38685724de58b6b4337a51d3aad316a43a4558c6/azure_mgmt_core-1.6.0-py3-none-any.whl> — `azure_mgmt_core-1.6.0.dist-info/LICENSE.md`
-- msrest 0.7.1 — <https://files.pythonhosted.org/packages/15/cf/f2966a2638144491f8696c27320d5219f48a072715075d168b31d3237720/msrest-0.7.1-py3-none-any.whl> — `msrest-0.7.1.dist-info/LICENSE.md`
-
-````text
-MIT License
-
-Copyright (c) 2016 Microsoft Azure
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-````
-
-<a id="eva-agent-l13"></a>
-#### L13. Copyright attribution supplied in compliance report
-
-Applies to: azure-mgmt-core 1.6.0
-
-Sources:
-
-- azure-mgmt-core 1.6.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 17 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) Microsoft Corporation
-Copyright (c) 2016 Microsoft Azure
-````
-
-<a id="eva-agent-l14"></a>
-#### L14. LICENSE
+<a id="eva-agent-l10"></a>
+#### L10. LICENSE
 
 Applies to: backoff 2.2.1
 
@@ -2680,14 +2593,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-<a id="eva-agent-l15"></a>
-#### L15. LICENSE
+<a id="eva-agent-l11"></a>
+#### L11. LICENSE
 
-Applies to: certifi 2026.7.22
+Applies to: certifi 2026.10.19
 
 Sources:
 
-- certifi 2026.7.22 — <https://files.pythonhosted.org/packages/0b/a7/71ac2cff56fec219ed242bb11b8efb69fcc4bec75db06fb7bfe35de520e6/certifi-2026.7.22-py3-none-any.whl> — `certifi-2026.7.22.dist-info/licenses/LICENSE`
+- certifi 2026.10.19 — <https://files.pythonhosted.org/packages/c4/51/29046e48f693c54e5b7412216d447a1d8362c9653148d98c02cdf65fa733/certifi-2026.10.19-py3-none-any.whl> — `certifi-2026.10.19.dist-info/licenses/LICENSE`
 
 ````text
 This package contains a modified version of ca-bundle.crt:
@@ -2712,64 +2625,14 @@ one at http://mozilla.org/MPL/2.0/.
 @(#) $RCSfile: certdata.txt,v $ $Revision: 1.80 $ $Date: 2011/11/03 15:11:58 $
 ````
 
-<a id="eva-agent-l16"></a>
-#### L16. LICENSE
-
-Applies to: cffi 2.1.1
-
-Sources:
-
-- cffi 2.1.1 — <https://files.pythonhosted.org/packages/b1/db/dceb9dd5b231e1da801793f8acc9f3c52a7e1afe40bb1aae37e02b0faad5/cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `cffi-2.1.1.dist-info/licenses/LICENSE`
-
-````text
-Except when otherwise stated (look for LICENSE files in directories or
-information at the beginning of each file) all software and
-documentation is licensed as follows: 
-
-    MIT No Attribution
-
-    Permission is hereby granted, free of charge, to any person 
-    obtaining a copy of this software and associated documentation 
-    files (the "Software"), to deal in the Software without 
-    restriction, including without limitation the rights to use, 
-    copy, modify, merge, publish, distribute, sublicense, and/or 
-    sell copies of the Software, and to permit persons to whom the 
-    Software is furnished to do so.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS 
-    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL 
-    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER 
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING 
-    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER 
-    DEALINGS IN THE SOFTWARE.
-````
-
-<a id="eva-agent-l17"></a>
-#### L17. Copyright attribution supplied in compliance report
-
-Applies to: cffi 2.1.1
-
-Sources:
-
-- cffi 2.1.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 20 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2002 Ranjit Mathew
-Copyright (c) 1996-2003 Red Hat, Inc.
-Copyright (c) 1996, 1998 Red Hat, Inc.
-````
-
-<a id="eva-agent-l18"></a>
-#### L18. LICENSE
+<a id="eva-agent-l12"></a>
+#### L12. LICENSE
 
 Applies to: charset-normalizer 3.4.9
 
 Sources:
 
-- charset-normalizer 3.4.9 — <https://files.pythonhosted.org/packages/98/2b/f97f1c193fb855c345d678f5077d6926034db0722df74c8f057020e05a25/charset_normalizer-3.4.9-py3-none-any.whl> — `charset_normalizer-3.4.9.dist-info/licenses/LICENSE`
+- charset-normalizer 3.4.9 — <https://files.pythonhosted.org/packages/01/c4/4fa4c8b3097a11f3c5f09a35b72ed6855fb1d332469504962ab7bafcc702/charset_normalizer-3.4.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `charset_normalizer-3.4.9.dist-info/licenses/LICENSE`
 
 ````text
 MIT License
@@ -2795,8 +2658,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l19"></a>
-#### L19. LICENSE.txt
+<a id="eva-agent-l13"></a>
+#### L13. LICENSE.txt
 
 Applies to: click 8.4.2
 
@@ -2835,275 +2698,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l20"></a>
-#### L20. LICENSE
-
-Applies to: cryptography 50.0.0
-
-Sources:
-
-- cryptography 50.0.0 — <https://files.pythonhosted.org/packages/d9/41/029086c34d91052fc3b88bcc8056f709a7c915c7a23b235a54eb800b1c97/cryptography-50.0.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `cryptography-50.0.0.dist-info/licenses/LICENSE`
-
-````text
-This software is made available under the terms of *either* of the licenses
-found in LICENSE.APACHE or LICENSE.BSD. Contributions to cryptography are made
-under the terms of *both* these licenses.
-````
-
-<a id="eva-agent-l21"></a>
-#### L21. LICENSE.APACHE
-
-Applies to: cryptography 50.0.0
-
-Sources:
-
-- cryptography 50.0.0 — <https://files.pythonhosted.org/packages/d9/41/029086c34d91052fc3b88bcc8056f709a7c915c7a23b235a54eb800b1c97/cryptography-50.0.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `cryptography-50.0.0.dist-info/licenses/LICENSE.APACHE`
-
-````text
-Apache License
-                           Version 2.0, January 2004
-                        https://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright [yyyy] [name of copyright owner]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       https://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-````
-
-<a id="eva-agent-l22"></a>
-#### L22. LICENSE.BSD
-
-Applies to: cryptography 50.0.0
-
-Sources:
-
-- cryptography 50.0.0 — <https://files.pythonhosted.org/packages/d9/41/029086c34d91052fc3b88bcc8056f709a7c915c7a23b235a54eb800b1c97/cryptography-50.0.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `cryptography-50.0.0.dist-info/licenses/LICENSE.BSD`
-
-````text
-Copyright (c) Individual contributors.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-    1. Redistributions of source code must retain the above copyright notice,
-       this list of conditions and the following disclaimer.
-
-    2. Redistributions in binary form must reproduce the above copyright
-       notice, this list of conditions and the following disclaimer in the
-       documentation and/or other materials provided with the distribution.
-
-    3. Neither the name of PyCA Cryptography nor the names of its contributors
-       may be used to endorse or promote products derived from this software
-       without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
-ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-````
-
-<a id="eva-agent-l23"></a>
-#### L23. LICENSE
+<a id="eva-agent-l14"></a>
+#### L14. LICENSE
 
 Applies to: distro 1.9.0
 
@@ -3313,26 +2909,24 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
 ````
 
-<a id="eva-agent-l24"></a>
-#### L24. Copyright attribution supplied in compliance report
+<a id="eva-agent-l15"></a>
+#### L15. Copyright attribution supplied in compliance report
 
 Applies to: distro 1.9.0
 
 Sources:
 
-- distro 1.9.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 24 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- distro 1.9.0 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright 2015,2016 Nir Cohen
 Copyright 2015-2021 Nir Cohen
 ````
 
-<a id="eva-agent-l25"></a>
-#### L25. LICENSE
+<a id="eva-agent-l16"></a>
+#### L16. LICENSE
 
 Applies to: dotenv 0.9.9
 
@@ -3364,23 +2958,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l26"></a>
-#### L26. Copyright attribution supplied in compliance report
-
-Applies to: dotenv 0.9.9
-
-Sources:
-
-- dotenv 0.9.9 — osc/fosslight_report_eva-agent.xlsx — SBOM row 61 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2018 Pedro Buron
-````
-
-<a id="eva-agent-l27"></a>
-#### L27. LICENSE
+<a id="eva-agent-l17"></a>
+#### L17. LICENSE
 
 Applies to: durationpy 0.10
 
@@ -3398,8 +2977,8 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l28"></a>
-#### L28. LICENSE
+<a id="eva-agent-l18"></a>
+#### L18. LICENSE
 
 Applies to: fastapi 0.141.1
 
@@ -3431,43 +3010,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-<a id="eva-agent-l29"></a>
-#### L29. Copyright attribution supplied in compliance report
+<a id="eva-agent-l19"></a>
+#### L19. LICENSE
 
-Applies to: fastapi 0.141.1
-
-Sources:
-
-- fastapi 0.141.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 28 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2018 Sebastian Ramirez
-````
-
-<a id="eva-agent-l30"></a>
-#### L30. LICENSE
-
-Applies to: googleapis-common-protos 1.75.0, opentelemetry-api 1.44.0, opentelemetry-exporter-otlp-proto-common 1.44.0, opentelemetry-exporter-otlp-proto-http 1.44.0, opentelemetry-proto 1.44.0, opentelemetry-sdk 1.44.0, opentelemetry-semantic-conventions 0.65b0, propcache 0.5.2, qdrant-client 1.18.0, sniffio 1.3.1, tenacity 9.1.4, production-stack vllm-stack-0.0.8
+Applies to: googleapis-common-protos 1.75.0, propcache 0.5.2, sniffio 1.3.1, yarl 1.25.1
 
 Sources:
 
 - googleapis-common-protos 1.75.0 — <https://files.pythonhosted.org/packages/e7/c8/e2645aa8ed02fd4c7a2f59d68783b65b1f3cbdfe39a6308e156509d1fee8/googleapis_common_protos-1.75.0-py3-none-any.whl> — `googleapis_common_protos-1.75.0.dist-info/licenses/LICENSE`
-- opentelemetry-api 1.44.0 — <https://files.pythonhosted.org/packages/ca/6f/a04e900f465ff3221ccc395522503e2d10e79fa21f2723c8e177aae1e0d1/opentelemetry_api-1.44.0-py3-none-any.whl> — `opentelemetry_api-1.44.0.dist-info/licenses/LICENSE`
-- opentelemetry-exporter-otlp-proto-common 1.44.0 — <https://files.pythonhosted.org/packages/5e/71/65fd9d54c10b860f87c045ccee1264cab7011268895d3528818a29c1172a/opentelemetry_exporter_otlp_proto_common-1.44.0-py3-none-any.whl> — `opentelemetry_exporter_otlp_proto_common-1.44.0.dist-info/licenses/LICENSE`
-- opentelemetry-exporter-otlp-proto-http 1.44.0 — <https://files.pythonhosted.org/packages/cd/d0/fdeb1a98d8d3a6205f5f297c51b4a9bfe65126ab60339669bbe3dd54c2e2/opentelemetry_exporter_otlp_proto_http-1.44.0-py3-none-any.whl> — `opentelemetry_exporter_otlp_proto_http-1.44.0.dist-info/licenses/LICENSE`
-- opentelemetry-proto 1.44.0 — <https://files.pythonhosted.org/packages/d1/7c/8be563d68e93bbefa5c8affb82ddcff91b3ad858ce49957ba7b16fd3e0ab/opentelemetry_proto-1.44.0-py3-none-any.whl> — `opentelemetry_proto-1.44.0.dist-info/licenses/LICENSE`
-- opentelemetry-sdk 1.44.0 — <https://files.pythonhosted.org/packages/e7/23/ff077e61886ee020a17ce9c8b6fa11c601c8d8345b09ea24f605445df62a/opentelemetry_sdk-1.44.0-py3-none-any.whl> — `opentelemetry_sdk-1.44.0.dist-info/licenses/LICENSE`
-- opentelemetry-semantic-conventions 0.65b0 — <https://files.pythonhosted.org/packages/a6/0e/49df70d9b81fb5cbae4bbf2a49d865b09bcbcbc4eb53f5851b1027738d78/opentelemetry_semantic_conventions-0.65b0-py3-none-any.whl> — `opentelemetry_semantic_conventions-0.65b0.dist-info/licenses/LICENSE`
-- propcache 0.5.2 — <https://files.pythonhosted.org/packages/3a/ed/1cdcab6ba3d6ab7feca11fc14f0eeea80755bb53ef4e892079f31b10a25f/propcache-0.5.2-py3-none-any.whl> — `propcache-0.5.2.dist-info/licenses/LICENSE`
-- qdrant-client 1.18.0 — <https://files.pythonhosted.org/packages/d6/10/c437bd2ac41ef30d3019063e6ce537dc111e9214473b337ee88f7fa6359a/qdrant_client-1.18.0-py3-none-any.whl> — `qdrant_client-1.18.0.dist-info/licenses/LICENSE`
+- propcache 0.5.2 — <https://files.pythonhosted.org/packages/14/15/5574111ae50dd6e879456888c0eadd4c5a869959775854e18e18a6b345f3/propcache-0.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `propcache-0.5.2.dist-info/licenses/LICENSE`
 - sniffio 1.3.1 — <https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl> — `sniffio-1.3.1.dist-info/LICENSE.APACHE2`
-- tenacity 9.1.4 — <https://files.pythonhosted.org/packages/d7/c1/eb8f9debc45d3b7918a32ab756658a0904732f75e555402972246b0b8e71/tenacity-9.1.4-py3-none-any.whl> — `tenacity-9.1.4.dist-info/licenses/LICENSE`
-- production-stack vllm-stack-0.0.8 — <https://raw.githubusercontent.com/vllm-project/production-stack/vllm-stack-0.0.8/LICENSE> — `production-stack vllm-stack-0.0.8 — LICENSE`
+- yarl 1.25.1 — <https://files.pythonhosted.org/packages/bc/7b/ca212cbe170ac8b96e45317ecbcf9c3c3ecf0cdec98d5b088a9c4088929b/yarl-1.25.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `yarl-1.25.1.dist-info/licenses/LICENSE`
 
 ````text
-Apache License
+
+                                 Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
@@ -3670,25 +3227,21 @@ Apache License
    limitations under the License.
 ````
 
-<a id="eva-agent-l31"></a>
-#### L31. Copyright attribution supplied in compliance report
+<a id="eva-agent-l20"></a>
+#### L20. Copyright attribution supplied in compliance report
 
 Applies to: googleapis-common-protos 1.75.0
 
 Sources:
 
-- googleapis-common-protos 1.75.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 70 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- googleapis-common-protos 1.75.0 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
 Copyright 2025 Google LLC
-Copyright 2026 Google LLC
-Copyright 2020 Google LLC
 ````
 
-<a id="eva-agent-l32"></a>
-#### L32. LICENSE
+<a id="eva-agent-l21"></a>
+#### L21. LICENSE
 
 Applies to: grpcio 1.83.0
 
@@ -3697,7 +3250,8 @@ Sources:
 - grpcio 1.83.0 — <https://files.pythonhosted.org/packages/b2/78/c9e81f806ac704b6b145cb01628db398985b1f8dfdc10e23b55fb0902b3d/grpcio-1.83.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `grpcio-1.83.0.dist-info/licenses/LICENSE`
 
 ````text
-Apache License
+
+                                 Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
@@ -4321,29 +3875,27 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ````
 
-<a id="eva-agent-l33"></a>
-#### L33. Copyright attribution supplied in compliance report
+<a id="eva-agent-l22"></a>
+#### L22. Copyright attribution supplied in compliance report
 
 Applies to: grpcio 1.83.0
 
 Sources:
 
-- grpcio 1.83.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 30 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- grpcio 1.83.0 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright 2014 gRPC authors.
+Copyright 2015-2016 gRPC authors.
 ````
 
-<a id="eva-agent-l34"></a>
-#### L34. LICENSE
+<a id="eva-agent-l23"></a>
+#### L23. LICENSE
 
-Applies to: gunicorn 26.0.0
+Applies to: gunicorn 27.0.1
 
 Sources:
 
-- gunicorn 26.0.0 — <https://files.pythonhosted.org/packages/e6/40/9c2384fc2be4ad25dd4a49decd5ad9ea5a3639814c11bd40ab77cb9f0a14/gunicorn-26.0.0-py3-none-any.whl> — `gunicorn-26.0.0.dist-info/licenses/LICENSE`
+- gunicorn 27.0.1 — <https://files.pythonhosted.org/packages/f7/46/19ce73424bc4bcac3f0c104950fa776abdfa4515f25104916a62b63b672a/gunicorn-27.0.1-py3-none-any.whl> — `gunicorn-27.0.1.dist-info/licenses/LICENSE`
 
 ````text
 2009-2026 (c) Benoît Chesneau <benoitc@gunicorn.org>
@@ -4371,30 +3923,8 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l35"></a>
-#### L35. Copyright attribution supplied in compliance report
-
-Applies to: gunicorn 26.0.0
-
-Sources:
-
-- gunicorn 26.0.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 31 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-(c) Benoit Chesneau <benoitc@gunicorn.org> 2009-2015
-(c) Paul J. Davis <paul.joseph.davis@gmail.com>
-Copyright 2001-2005 by Vinay Sajip
-Copyright (c) 2005-2006, Bob Ippolito
-Copyright (c) 2007-2010, Linden Research, Inc.
-Copyright (c) 2008-2010, Eventlet Contributors
-(c) Meebo, Inc.
-(c) Paul J. Davis <paul.joseph.davis@gmail.com>
-````
-
-<a id="eva-agent-l36"></a>
-#### L36. LICENSE.txt
+<a id="eva-agent-l24"></a>
+#### L24. LICENSE.txt
 
 Applies to: h11 0.16.0
 
@@ -4427,8 +3957,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l37"></a>
-#### L37. LICENSE
+<a id="eva-agent-l25"></a>
+#### L25. LICENSE
 
 Applies to: h2 4.4.1
 
@@ -4460,8 +3990,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-<a id="eva-agent-l38"></a>
-#### L38. LICENSE
+<a id="eva-agent-l26"></a>
+#### L26. LICENSE
 
 Applies to: hpack 4.2.0, hyperframe 6.1.0
 
@@ -4494,8 +4024,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-<a id="eva-agent-l39"></a>
-#### L39. LICENSE.md
+<a id="eva-agent-l27"></a>
+#### L27. LICENSE.md
 
 Applies to: httpcore 1.0.9
 
@@ -4533,23 +4063,21 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l40"></a>
-#### L40. Copyright attribution supplied in compliance report
+<a id="eva-agent-l28"></a>
+#### L28. Copyright attribution supplied in compliance report
 
 Applies to: httpcore 1.0.9
 
 Sources:
 
-- httpcore 1.0.9 — osc/fosslight_report_eva-agent.xlsx — SBOM row 26 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- httpcore 1.0.9 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright (c) 2020, Encode OSS Ltd (https://www.encode.io/)
+Copyright © 2020, Encode OSS Ltd (https://www.encode.io/).
 ````
 
-<a id="eva-agent-l41"></a>
-#### L41. LICENSE.md
+<a id="eva-agent-l29"></a>
+#### L29. LICENSE.md
 
 Applies to: httpx 0.28.1
 
@@ -4572,23 +4100,21 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l42"></a>
-#### L42. Copyright attribution supplied in compliance report
+<a id="eva-agent-l30"></a>
+#### L30. Copyright attribution supplied in compliance report
 
 Applies to: httpx 0.28.1
 
 Sources:
 
-- httpx 0.28.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 27 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- httpx 0.28.1 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright (c) 2019, Encode OSS Ltd (https://www.encode.io/)
+Copyright © 2019, Encode OSS Ltd (https://www.encode.io/).
 ````
 
-<a id="eva-agent-l43"></a>
-#### L43. LICENSE.md
+<a id="eva-agent-l31"></a>
+#### L31. LICENSE.md
 
 Applies to: idna 3.18
 
@@ -4630,63 +4156,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l44"></a>
-#### L44. LICENSE
-
-Applies to: isodate 0.7.2
-
-Sources:
-
-- isodate 0.7.2 — <https://files.pythonhosted.org/packages/15/aa/0aca39a37d3c7eb941ba736ede56d689e7be91cab5d9ca846bde3999eba6/isodate-0.7.2-py3-none-any.whl> — `isodate-0.7.2.dist-info/LICENSE`
-
-````text
-Copyright (c) 2021, Hugo van Kemenade and contributors
-Copyright (c) 2009-2018, Gerhard Weis and contributors
-Copyright (c) 2009, Gerhard Weis
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-    * Redistributions of source code must retain the above copyright
-      notice, this list of conditions and the following disclaimer.
-    * Redistributions in binary form must reproduce the above copyright
-      notice, this list of conditions and the following disclaimer in the
-      documentation and/or other materials provided with the distribution.
-    * Neither the name of the <organization> nor the
-      names of its contributors may be used to endorse or promote products
-      derived from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
-DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-````
-
-<a id="eva-agent-l45"></a>
-#### L45. Copyright attribution supplied in compliance report
-
-Applies to: isodate 0.7.2
-
-Sources:
-
-- isodate 0.7.2 — osc/fosslight_report_eva-agent.xlsx — SBOM row 36 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2009, Gerhard Weis
-Copyright (c) 2021, Hugo van Kemenade and contributors
-Copyright (c) 2009-2018, Gerhard Weis and contributors
-````
-
-<a id="eva-agent-l46"></a>
-#### L46. LICENSE
+<a id="eva-agent-l32"></a>
+#### L32. LICENSE
 
 Applies to: jiter 0.16.0
 
@@ -4718,8 +4189,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l47"></a>
-#### L47. AUTHORS
+<a id="eva-agent-l33"></a>
+#### L33. AUTHORS
 
 Applies to: jsonpatch 1.33
 
@@ -4734,8 +4205,8 @@ Byron Ruth <bruth@codeomics.com>
 William Kral <william.kral@gmail.com>
 ````
 
-<a id="eva-agent-l48"></a>
-#### L48. LICENSE
+<a id="eva-agent-l34"></a>
+#### L34. LICENSE
 
 Applies to: jsonpatch 1.33
 
@@ -4757,24 +4228,8 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l49"></a>
-#### L49. Copyright attribution supplied in compliance report
-
-Applies to: jsonpatch 1.33, jsonpointer 3.1.1
-
-Sources:
-
-- jsonpatch 1.33 — osc/fosslight_report_eva-agent.xlsx — SBOM row 75 — `Copyright attribution supplied in compliance report`
-- jsonpointer 3.1.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 76 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2011 Stefan Kogl <stefan@skoegl.net>
-````
-
-<a id="eva-agent-l50"></a>
-#### L50. AUTHORS
+<a id="eva-agent-l35"></a>
+#### L35. AUTHORS
 
 Applies to: jsonpointer 3.1.1
 
@@ -4788,8 +4243,8 @@ Alexander Shorin <kxepal@gmail.com>
 Christopher J. White <chris@grierwhite.com>
 ````
 
-<a id="eva-agent-l51"></a>
-#### L51. LICENSE.txt
+<a id="eva-agent-l36"></a>
+#### L36. LICENSE.txt
 
 Applies to: jsonpointer 3.1.1
 
@@ -4823,10 +4278,11 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 ````
 
-<a id="eva-agent-l52"></a>
-#### L52. LICENSE
+<a id="eva-agent-l37"></a>
+#### L37. LICENSE
 
 Applies to: kubernetes 36.0.3
 
@@ -4835,7 +4291,8 @@ Sources:
 - kubernetes 36.0.3 — <https://files.pythonhosted.org/packages/5b/30/a96d47df739689ac0001ade0afefc16e3b477fc2fb426b568515fdc8afce/kubernetes-36.0.3-py2.py3-none-any.whl> — `kubernetes-36.0.3.dist-info/licenses/LICENSE`
 
 ````text
-Apache License
+
+                                 Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
@@ -5038,31 +4495,15 @@ Apache License
    limitations under the License.
 ````
 
-<a id="eva-agent-l53"></a>
-#### L53. Copyright attribution supplied in compliance report
+<a id="eva-agent-l38"></a>
+#### L38. LICENSE
 
-Applies to: kubernetes 36.0.3
-
-Sources:
-
-- kubernetes 36.0.3 — osc/fosslight_report_eva-agent.xlsx — SBOM row 38 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright 2014 The Kubernetes Authors<br>Copyright 2016 The Kubernetes Authors
-````
-
-<a id="eva-agent-l54"></a>
-#### L54. LICENSE
-
-Applies to: langchain-core 1.5.3
+Applies to: langchain 1.4.0, langchain-core 1.6.2
 
 Sources:
 
-- langchain-core 1.5.3 — <https://raw.githubusercontent.com/langchain-ai/langchain/langchain-core==1.5.3/LICENSE> — `LICENSE`
-
-Source note: The published distribution omits a standalone license text; the referenced publisher commit or version tag supplies the license text.
+- langchain 1.4.0 — <https://files.pythonhosted.org/packages/92/fa/7da07d9977a5e292ef602c1bb911514ff8206e85dc09a66961874345d57a/langchain-1.4.0-py3-none-any.whl> — `langchain-1.4.0.dist-info/licenses/LICENSE`
+- langchain-core 1.6.2 — <https://files.pythonhosted.org/packages/a8/62/d3fb7c215cb2f237c3fe84880bf347a38deafef6033b6d5f1339ba8ca401/langchain_core-1.6.2-py3-none-any.whl> — `langchain_core-1.6.2.dist-info/licenses/LICENSE`
 
 ````text
 MIT License
@@ -5088,8 +4529,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l55"></a>
-#### L55. LICENSE
+<a id="eva-agent-l39"></a>
+#### L39. LICENSE
 
 Applies to: langchain-openai 1.4.1
 
@@ -5121,8 +4562,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l56"></a>
-#### L56. LICENSE
+<a id="eva-agent-l40"></a>
+#### L40. LICENSE
 
 Applies to: langchain-protocol 0.0.18
 
@@ -5154,8 +4595,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l57"></a>
-#### L57. LICENSE
+<a id="eva-agent-l41"></a>
+#### L41. LICENSE
 
 Applies to: langfuse 4.14.2
 
@@ -5187,17 +4628,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l58"></a>
-#### L58. LICENSE
+<a id="eva-agent-l42"></a>
+#### L42. LICENSE
 
-Applies to: langgraph 1.2.10, langgraph-checkpoint 4.1.1, langgraph-prebuilt 1.1.0, langgraph-sdk 0.4.2
+Applies to: langgraph 1.2.14, langgraph-checkpoint 4.1.1, langgraph-prebuilt 1.1.0, langgraph-sdk 0.4.6
 
 Sources:
 
-- langgraph 1.2.10 — <https://files.pythonhosted.org/packages/e2/4d/3fc3e2535ee2c731130d71371848ebc6d4a9d2e8ae6060b11987ba134951/langgraph-1.2.10-py3-none-any.whl> — `langgraph-1.2.10.dist-info/licenses/LICENSE`
+- langgraph 1.2.14 — <https://files.pythonhosted.org/packages/ec/4a/f976df0d3cf7fb7986dc39f656c6b7b5655834430e9bdfaef1e1e4fffaba/langgraph-1.2.14-py3-none-any.whl> — `langgraph-1.2.14.dist-info/licenses/LICENSE`
 - langgraph-checkpoint 4.1.1 — <https://files.pythonhosted.org/packages/bd/b4/71425e3e38be92611300b9cc5e46a5bf98ab23f5ea8a75b73d02a2f1413c/langgraph_checkpoint-4.1.1-py3-none-any.whl> — `langgraph_checkpoint-4.1.1.dist-info/licenses/LICENSE`
 - langgraph-prebuilt 1.1.0 — <https://files.pythonhosted.org/packages/e9/43/3fe1a700b8490ed02679cdbbc8c915eb23a092faf496c9c1118abcd10be3/langgraph_prebuilt-1.1.0-py3-none-any.whl> — `langgraph_prebuilt-1.1.0.dist-info/licenses/LICENSE`
-- langgraph-sdk 0.4.2 — <https://files.pythonhosted.org/packages/a0/05/aac507337cceae773c2cc9ab91eb6301963af7aeeb55b4217a00e15aff17/langgraph_sdk-0.4.2-py3-none-any.whl> — `langgraph_sdk-0.4.2.dist-info/licenses/LICENSE`
+- langgraph-sdk 0.4.6 — <https://files.pythonhosted.org/packages/6c/c7/69d13026db3577c157877dea47a9dc5fffd3dcde2d1ab8009fa8f7e5f6a6/langgraph_sdk-0.4.6-py3-none-any.whl> — `langgraph_sdk-0.4.6.dist-info/licenses/LICENSE`
 
 ````text
 MIT License
@@ -5223,8 +4664,41 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l59"></a>
-#### L59. COPYRIGHT.txt
+<a id="eva-agent-l43"></a>
+#### L43. LICENSE
+
+Applies to: langsmith 0.10.15
+
+Sources:
+
+- langsmith 0.10.15 — <https://raw.githubusercontent.com/langchain-ai/langsmith-sdk/3b9af4a035c089832af91b24a8a7dc6eee796a89/LICENSE> — `LICENSE`
+
+````text
+MIT License
+
+Copyright (c) 2023 LangChain
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+<a id="eva-agent-l44"></a>
+#### L44. COPYRIGHT.txt
 
 Applies to: langsmith 0.10.15
 
@@ -5262,8 +4736,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l60"></a>
-#### L60. COPYRIGHT.txt
+<a id="eva-agent-l45"></a>
+#### L45. COPYRIGHT.txt
 
 Applies to: langsmith 0.10.15, uuid-utils 0.17.0
 
@@ -5302,8 +4776,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l61"></a>
-#### L61. COPYRIGHT.txt
+<a id="eva-agent-l46"></a>
+#### L46. COPYRIGHT.txt
 
 Applies to: langsmith 0.10.15
 
@@ -5341,16 +4815,14 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l62"></a>
-#### L62. LICENSE
+<a id="eva-agent-l47"></a>
+#### L47. LICENSE
 
 Applies to: loguru 0.7.3
 
 Sources:
 
-- loguru 0.7.3 — <https://raw.githubusercontent.com/Delgan/loguru/0.7.3/LICENSE> — `LICENSE`
-
-Source note: The published distribution omits a standalone license text; the referenced publisher commit or version tag supplies the license text.
+- loguru 0.7.3 — <https://raw.githubusercontent.com/Delgan/loguru/ae3bfd1b85b6b4a3db535f69b975687c79498be4/LICENSE> — `LICENSE`
 
 ````text
 MIT License
@@ -5376,117 +4848,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l63"></a>
-#### L63. LICENSE
-
-Applies to: msal 1.37.0
-
-Sources:
-
-- msal 1.37.0 — <https://files.pythonhosted.org/packages/94/b0/d807279f4b55d16d1f120d5ac4344c6e39b56732e2a224d40bded7fd67ad/msal-1.37.0-py3-none-any.whl> — `msal-1.37.0.dist-info/licenses/LICENSE`
-
-````text
-The MIT License (MIT)
-
-Copyright (c) Microsoft Corporation. 
-All rights reserved.
-
-This code is licensed under the MIT License.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files(the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions :
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-````
-
-<a id="eva-agent-l64"></a>
-#### L64. LICENSE
-
-Applies to: msal-extensions 1.3.1
-
-Sources:
-
-- msal-extensions 1.3.1 — <https://files.pythonhosted.org/packages/5e/75/bd9b7bb966668920f06b200e84454c8f3566b102183bc55c5473d96cb2b9/msal_extensions-1.3.1-py3-none-any.whl> — `msal_extensions-1.3.1.dist-info/LICENSE`
-
-````text
-MIT License
-
-    Copyright (c) Microsoft Corporation. All rights reserved.
-
-    Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
-
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE
-````
-
-<a id="eva-agent-l65"></a>
-#### L65. Copyright attribution supplied in compliance report
-
-Applies to: msrest 0.7.1
-
-Sources:
-
-- msrest 0.7.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 53 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) Microsoft Corporation
-````
-
-<a id="eva-agent-l66"></a>
-#### L66. LICENSE
-
-Applies to: multidict 6.7.1
-
-Sources:
-
-- multidict 6.7.1 — <https://files.pythonhosted.org/packages/81/08/7036c080d7117f28a4af526d794aab6a84463126db031b007717c1a6676e/multidict-6.7.1-py3-none-any.whl> — `multidict-6.7.1.dist-info/licenses/LICENSE`
-
-````text
-Copyright 2016 Andrew Svetlov and aio-libs contributors
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-````
-
-<a id="eva-agent-l67"></a>
-#### L67. LICENSE.txt
+<a id="eva-agent-l48"></a>
+#### L48. LICENSE.txt
 
 Applies to: numpy 2.5.1
 
@@ -5496,7 +4859,7 @@ Sources:
 - numpy 2.5.1 — <https://files.pythonhosted.org/packages/b8/a9/6e73d68500f80773f65f0654ea932019d6694329a0eb0ed0533de38df376/numpy-2.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl> — `numpy-2.5.1.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt`
 
 ````text
-zlib License
+  zlib License
   ------------
 
   Copyright (C) 2010 - 2019 ridiculous_fish, <libdivide@ridiculousfish.com>
@@ -5519,8 +4882,8 @@ zlib License
   3. This notice may not be removed or altered from any source distribution.
 ````
 
-<a id="eva-agent-l68"></a>
-#### L68. LICENSE
+<a id="eva-agent-l49"></a>
+#### L49. LICENSE
 
 Applies to: numpy 2.5.1
 
@@ -5556,8 +4919,8 @@ Sources:
 * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l69"></a>
-#### L69. LICENSE.md
+<a id="eva-agent-l50"></a>
+#### L50. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -5640,8 +5003,8 @@ often the algorithm's designer. Component licenses are located with
 the component code.
 ````
 
-<a id="eva-agent-l70"></a>
-#### L70. LICENSE.txt
+<a id="eva-agent-l51"></a>
+#### L51. LICENSE.txt
 
 Applies to: numpy 2.5.1
 
@@ -6587,8 +5950,8 @@ License: LGPL-2.1-or-later
     https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 ````
 
-<a id="eva-agent-l71"></a>
-#### L71. COPYING
+<a id="eva-agent-l52"></a>
+#### L52. COPYING
 
 Applies to: numpy 2.5.1
 
@@ -6613,8 +5976,8 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ````
 
-<a id="eva-agent-l72"></a>
-#### L72. LICENSE
+<a id="eva-agent-l53"></a>
+#### L53. LICENSE
 
 Applies to: numpy 2.5.1
 
@@ -6996,8 +6359,47 @@ express Statement of Purpose.
     this CC0 or use of the Work.
 ````
 
-<a id="eva-agent-l73"></a>
-#### L73. LICENSE.md
+<a id="eva-agent-l54"></a>
+#### L54. dragon4_LICENSE.txt
+
+Applies to: numpy 2.5.1
+
+Sources:
+
+- numpy 2.5.1 — <https://files.pythonhosted.org/packages/b8/a9/6e73d68500f80773f65f0654ea932019d6694329a0eb0ed0533de38df376/numpy-2.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl> — `numpy-2.5.1.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt`
+
+````text
+Copyright (c) 2014 Ryan Juckett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+dragon4.c|h h contains a modified version of Ryan Juckett's Dragon4
+implementation, obtained from https://www.ryanjuckett.com,
+which has been ported from C++ to C and which has
+modifications specific to printing floats in numpy.
+
+Ryan Juckett's original code was under the Zlib license; he gave numpy
+permission to include it under the MIT license instead.
+````
+
+<a id="eva-agent-l55"></a>
+#### L55. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7036,8 +6438,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l74"></a>
-#### L74. LICENSE
+<a id="eva-agent-l56"></a>
+#### L56. LICENSE
 
 Applies to: numpy 2.5.1
 
@@ -7078,8 +6480,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l75"></a>
-#### L75. LICENSE.md
+<a id="eva-agent-l57"></a>
+#### L57. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7115,8 +6517,8 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l76"></a>
-#### L76. LICENSE.txt
+<a id="eva-agent-l58"></a>
+#### L58. LICENSE.txt
 
 Applies to: numpy 2.5.1
 
@@ -7175,8 +6577,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l77"></a>
-#### L77. LICENSE.md
+<a id="eva-agent-l59"></a>
+#### L59. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7248,8 +6650,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l78"></a>
-#### L78. LICENSE.md
+<a id="eva-agent-l60"></a>
+#### L60. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7321,8 +6723,8 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l79"></a>
-#### L79. LICENSE.md
+<a id="eva-agent-l61"></a>
+#### L61. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7355,8 +6757,8 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l80"></a>
-#### L80. LICENSE.md
+<a id="eva-agent-l62"></a>
+#### L62. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7398,8 +6800,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l81"></a>
-#### L81. LICENSE.md
+<a id="eva-agent-l63"></a>
+#### L63. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7437,8 +6839,8 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l82"></a>
-#### L82. LICENSE.md
+<a id="eva-agent-l64"></a>
+#### L64. LICENSE.md
 
 Applies to: numpy 2.5.1
 
@@ -7458,14 +6860,14 @@ worldwide. This software is distributed without any warranty.
 See <http://creativecommons.org/publicdomain/zero/1.0/>.
 ````
 
-<a id="eva-agent-l83"></a>
-#### L83. LICENSE
+<a id="eva-agent-l65"></a>
+#### L65. LICENSE
 
-Applies to: oauthlib 3.3.1
+Applies to: oauthlib 4.0.1
 
 Sources:
 
-- oauthlib 3.3.1 — <https://files.pythonhosted.org/packages/be/9c/92789c596b8df838baa98fa71844d84283302f7604ed565dafe5a6b5041a/oauthlib-3.3.1-py3-none-any.whl> — `oauthlib-3.3.1.dist-info/licenses/LICENSE`
+- oauthlib 4.0.1 — <https://files.pythonhosted.org/packages/df/ef/3b8adde1b32a6f540758bff734d3442c621734c83708e5f02b0ba2f43b84/oauthlib-4.0.1-py3-none-any.whl> — `oauthlib-4.0.1.dist-info/licenses/LICENSE`
 
 ````text
 Copyright (c) The OAuthlib Community
@@ -7497,8 +6899,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l84"></a>
-#### L84. LICENSE
+<a id="eva-agent-l66"></a>
+#### L66. LICENSE
 
 Applies to: openai 2.53.0
 
@@ -7507,7 +6909,7 @@ Sources:
 - openai 2.53.0 — <https://files.pythonhosted.org/packages/78/0f/cc6afea3542a5142c5d8fc8211c5e059a8375105d004a41dfa2c7948dbb0/openai-2.53.0-py3-none-any.whl> — `openai-2.53.0.dist-info/licenses/LICENSE`
 
 ````text
-Apache License
+                                 Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
@@ -7710,15 +7112,15 @@ Apache License
    limitations under the License.
 ````
 
-<a id="eva-agent-l85"></a>
-#### L85. LICENSE-3RD-PARTY.txt
+<a id="eva-agent-l67"></a>
+#### L67. LICENSE-3RD-PARTY.txt
 
 Applies to: opencv-python-headless 5.0.0.93
 
 Sources:
 
-- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/2b/97/8170e9819764c47e436c130d3ff6cfb73b58f923eae9d3a03d8982b04aec/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `cv2/LICENSE-3RD-PARTY.txt`
-- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/2b/97/8170e9819764c47e436c130d3ff6cfb73b58f923eae9d3a03d8982b04aec/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `opencv_python_headless-5.0.0.93.dist-info/LICENSE-3RD-PARTY.txt`
+- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/9b/21/f6ef335f6e65724aa78b8d792b48d40a48c381715f1e62f5a5049e09d07e/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl> — `cv2/LICENSE-3RD-PARTY.txt`
+- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/9b/21/f6ef335f6e65724aa78b8d792b48d40a48c381715f1e62f5a5049e09d07e/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl> — `opencv_python_headless-5.0.0.93.dist-info/LICENSE-3RD-PARTY.txt`
 
 ````text
 OpenCV library is redistributed within opencv-python package.
@@ -11340,15 +10742,15 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l86"></a>
-#### L86. LICENSE.txt
+<a id="eva-agent-l68"></a>
+#### L68. LICENSE.txt
 
 Applies to: opencv-python-headless 5.0.0.93
 
 Sources:
 
-- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/2b/97/8170e9819764c47e436c130d3ff6cfb73b58f923eae9d3a03d8982b04aec/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `cv2/LICENSE.txt`
-- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/2b/97/8170e9819764c47e436c130d3ff6cfb73b58f923eae9d3a03d8982b04aec/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `opencv_python_headless-5.0.0.93.dist-info/LICENSE.txt`
+- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/9b/21/f6ef335f6e65724aa78b8d792b48d40a48c381715f1e62f5a5049e09d07e/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl> — `cv2/LICENSE.txt`
+- opencv-python-headless 5.0.0.93 — <https://files.pythonhosted.org/packages/9b/21/f6ef335f6e65724aa78b8d792b48d40a48c381715f1e62f5a5049e09d07e/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl> — `opencv_python_headless-5.0.0.93.dist-info/LICENSE.txt`
 
 ````text
 MIT License
@@ -11374,8 +10776,251 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l87"></a>
-#### L87. LICENSE-APACHE
+<a id="eva-agent-l69"></a>
+#### L69. LICENSE
+
+Applies to: opentelemetry-api 1.45.2, opentelemetry-exporter-http-transport 0.66b2, opentelemetry-exporter-otlp-common 0.66b2, opentelemetry-exporter-otlp-proto-common 1.45.2, opentelemetry-exporter-otlp-proto-http 1.45.2, opentelemetry-proto 1.45.2, opentelemetry-sdk 1.45.2, opentelemetry-semantic-conventions 0.66b2, qdrant-client 1.18.0, production-stack vllm-stack-0.0.8, production-stack vllm-stack-0.1.10
+
+Sources:
+
+- opentelemetry-api 1.45.2 — <https://files.pythonhosted.org/packages/a9/2d/610db864d7513158cebb8f36cc88e67e73bd6c7aa1905ef18d89e1281c81/opentelemetry_api-1.45.2-py3-none-any.whl> — `opentelemetry_api-1.45.2.dist-info/licenses/LICENSE`
+- opentelemetry-exporter-http-transport 0.66b2 — <https://files.pythonhosted.org/packages/a1/b2/c622a101f31c0e6670b82f4264c4e77c161bce415bc6fc158fda0b82e218/opentelemetry_exporter_http_transport-0.66b2-py3-none-any.whl> — `opentelemetry_exporter_http_transport-0.66b2.dist-info/licenses/LICENSE`
+- opentelemetry-exporter-otlp-common 0.66b2 — <https://files.pythonhosted.org/packages/a8/47/b3049e30b339c82e3c7ec1fc692185a5d5a3ba65a94c570bb39b2c0b8424/opentelemetry_exporter_otlp_common-0.66b2-py3-none-any.whl> — `opentelemetry_exporter_otlp_common-0.66b2.dist-info/licenses/LICENSE`
+- opentelemetry-exporter-otlp-proto-common 1.45.2 — <https://files.pythonhosted.org/packages/e6/d6/0f30d38120a949aef70528f845bf539f80df62abb4b8e62fdf69c2b6df5a/opentelemetry_exporter_otlp_proto_common-1.45.2-py3-none-any.whl> — `opentelemetry_exporter_otlp_proto_common-1.45.2.dist-info/licenses/LICENSE`
+- opentelemetry-exporter-otlp-proto-http 1.45.2 — <https://files.pythonhosted.org/packages/32/65/f64d7d2450217e2989714e1dee15e19bf79a77a313387abac0cac77bc10e/opentelemetry_exporter_otlp_proto_http-1.45.2-py3-none-any.whl> — `opentelemetry_exporter_otlp_proto_http-1.45.2.dist-info/licenses/LICENSE`
+- opentelemetry-proto 1.45.2 — <https://files.pythonhosted.org/packages/7e/0d/a0b8f2b9efe2ec1abdf639d3696db9b1563ebeb11d91aac08ba7341e9122/opentelemetry_proto-1.45.2-py3-none-any.whl> — `opentelemetry_proto-1.45.2.dist-info/licenses/LICENSE`
+- opentelemetry-sdk 1.45.2 — <https://files.pythonhosted.org/packages/9f/a5/9a3b793ef48245f2336a16beb2324c2397dbb3f987cd68942f77cca06156/opentelemetry_sdk-1.45.2-py3-none-any.whl> — `opentelemetry_sdk-1.45.2.dist-info/licenses/LICENSE`
+- opentelemetry-semantic-conventions 0.66b2 — <https://files.pythonhosted.org/packages/67/bd/6bf33ed31521c565931c037e9e81bac47c1acb000e850c6e24220e2a0c00/opentelemetry_semantic_conventions-0.66b2-py3-none-any.whl> — `opentelemetry_semantic_conventions-0.66b2.dist-info/licenses/LICENSE`
+- qdrant-client 1.18.0 — <https://files.pythonhosted.org/packages/d6/10/c437bd2ac41ef30d3019063e6ce537dc111e9214473b337ee88f7fa6359a/qdrant_client-1.18.0-py3-none-any.whl> — `qdrant_client-1.18.0.dist-info/licenses/LICENSE`
+- production-stack vllm-stack-0.0.8 — <https://github.com/vllm-project/production-stack/blob/vllm-stack-0.0.8/LICENSE> — `LICENSE`
+- production-stack vllm-stack-0.1.10 — <https://github.com/vllm-project/production-stack/blob/vllm-stack-0.1.10/LICENSE> — `LICENSE`
+
+````text
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+````
+
+<a id="eva-agent-l70"></a>
+#### L70. Copyright attribution supplied in compliance report
+
+Applies to: opentelemetry-api 1.45.2, opentelemetry-exporter-http-transport 0.66b2, opentelemetry-exporter-otlp-common 0.66b2, opentelemetry-exporter-otlp-proto-common 1.45.2, opentelemetry-exporter-otlp-proto-http 1.45.2, opentelemetry-proto 1.45.2, opentelemetry-sdk 1.45.2, opentelemetry-semantic-conventions 0.66b2
+
+Sources:
+
+- opentelemetry-api 1.45.2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- opentelemetry-exporter-http-transport 0.66b2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- opentelemetry-exporter-otlp-common 0.66b2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- opentelemetry-exporter-otlp-proto-common 1.45.2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- opentelemetry-exporter-otlp-proto-http 1.45.2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- opentelemetry-proto 1.45.2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- opentelemetry-sdk 1.45.2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+- opentelemetry-semantic-conventions 0.66b2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+
+````text
+Copyright The OpenTelemetry Authors
+````
+
+<a id="eva-agent-l71"></a>
+#### L71. LICENSE-APACHE
 
 Applies to: orjson 3.11.9, ormsgpack 1.12.2
 
@@ -11385,7 +11030,7 @@ Sources:
 - ormsgpack 1.12.2 — <https://files.pythonhosted.org/packages/7b/ba/795b1036888542c9113269a3f5690ab53dd2258c6fb17676ac4bd44fcf94/ormsgpack-1.12.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl> — `ormsgpack-1.12.2.dist-info/licenses/LICENSE-APACHE`
 
 ````text
-Apache License
+                              Apache License
                         Version 2.0, January 2004
                      http://www.apache.org/licenses/
 
@@ -11588,8 +11233,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-<a id="eva-agent-l88"></a>
-#### L88. LICENSE-MIT
+<a id="eva-agent-l72"></a>
+#### L72. LICENSE-MIT
 
 Applies to: orjson 3.11.9, ormsgpack 1.12.2
 
@@ -11624,8 +11269,8 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l89"></a>
-#### L89. LICENSE-MPL-2.0
+<a id="eva-agent-l73"></a>
+#### L73. LICENSE-MPL-2.0
 
 Applies to: orjson 3.11.9
 
@@ -12009,40 +11654,35 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ````
 
-<a id="eva-agent-l90"></a>
-#### L90. Copyright attribution supplied in compliance report
+<a id="eva-agent-l74"></a>
+#### L74. Copyright attribution supplied in compliance report
 
 Applies to: orjson 3.11.9
 
 Sources:
 
-- orjson 3.11.9 — osc/fosslight_report_eva-agent.xlsx — SBOM row 59 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- orjson 3.11.9 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright Mozilla Foundation
-Copyright 2024 The Fuchsia Authors
-(c) (c) A (c)
+Copyright ijl (2023-2026)
+Copyright ijl (2019-2026), Eric Jolibois (2022), Anders Kaseorg (2020)
 ````
 
-<a id="eva-agent-l91"></a>
-#### L91. Copyright attribution supplied in compliance report
+<a id="eva-agent-l75"></a>
+#### L75. Copyright attribution supplied in compliance report
 
 Applies to: ormsgpack 1.12.2
 
 Sources:
 
-- ormsgpack 1.12.2 — osc/fosslight_report_eva-agent.xlsx — SBOM row 60 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- ormsgpack 1.12.2 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-copyright 2018 - 2021
+orjson-derived work: copyright 2018–2021, ijl.
 ````
 
-<a id="eva-agent-l92"></a>
-#### L92. LICENSE
+<a id="eva-agent-l76"></a>
+#### L76. LICENSE
 
 Applies to: packaging 26.2
 
@@ -12056,8 +11696,8 @@ found in LICENSE.APACHE or LICENSE.BSD. Contributions to this software is made
 under the terms of *both* these licenses.
 ````
 
-<a id="eva-agent-l93"></a>
-#### L93. LICENSE.APACHE
+<a id="eva-agent-l77"></a>
+#### L77. LICENSE.APACHE
 
 Applies to: packaging 26.2
 
@@ -12066,7 +11706,8 @@ Sources:
 - packaging 26.2 — <https://files.pythonhosted.org/packages/df/b2/87e62e8c3e2f4b32e5fe99e0b86d576da1312593b39f47d8ceef365e95ed/packaging-26.2-py3-none-any.whl> — `packaging-26.2.dist-info/licenses/LICENSE.APACHE`
 
 ````text
-Apache License
+
+                                 Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
@@ -12244,8 +11885,8 @@ Apache License
    END OF TERMS AND CONDITIONS
 ````
 
-<a id="eva-agent-l94"></a>
-#### L94. LICENSE.BSD
+<a id="eva-agent-l78"></a>
+#### L78. LICENSE.BSD
 
 Applies to: packaging 26.2
 
@@ -12279,8 +11920,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l95"></a>
-#### L95. LICENSE
+<a id="eva-agent-l79"></a>
+#### L79. LICENSE
 
 Applies to: portalocker 3.2.0
 
@@ -12302,17 +11943,18 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l96"></a>
-#### L96. NOTICE
+<a id="eva-agent-l80"></a>
+#### L80. NOTICE
 
-Applies to: propcache 0.5.2
+Applies to: propcache 0.5.2, yarl 1.25.1
 
 Sources:
 
-- propcache 0.5.2 — <https://files.pythonhosted.org/packages/3a/ed/1cdcab6ba3d6ab7feca11fc14f0eeea80755bb53ef4e892079f31b10a25f/propcache-0.5.2-py3-none-any.whl> — `propcache-0.5.2.dist-info/licenses/NOTICE`
+- propcache 0.5.2 — <https://files.pythonhosted.org/packages/14/15/5574111ae50dd6e879456888c0eadd4c5a869959775854e18e18a6b345f3/propcache-0.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `propcache-0.5.2.dist-info/licenses/NOTICE`
+- yarl 1.25.1 — <https://files.pythonhosted.org/packages/bc/7b/ca212cbe170ac8b96e45317ecbcf9c3c3ecf0cdec98d5b088a9c4088929b/yarl-1.25.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `yarl-1.25.1.dist-info/licenses/NOTICE`
 
 ````text
-Copyright 2016-2021, Andrew Svetlov and aio-libs team
+   Copyright 2016-2021, Andrew Svetlov and aio-libs team
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -12327,14 +11969,14 @@ Copyright 2016-2021, Andrew Svetlov and aio-libs team
    limitations under the License.
 ````
 
-<a id="eva-agent-l97"></a>
-#### L97. LICENSE
+<a id="eva-agent-l81"></a>
+#### L81. LICENSE
 
 Applies to: protobuf 7.35.1
 
 Sources:
 
-- protobuf 7.35.1 — <https://files.pythonhosted.org/packages/19/c7/5f7c636ec43e0c545e28d1f1db71990108306f7bdcb89f069ba97e428e7f/protobuf-7.35.1-py3-none-any.whl> — `protobuf-7.35.1.dist-info/LICENSE`
+- protobuf 7.35.1 — <https://files.pythonhosted.org/packages/e4/be/5b3cfe508bfab6761414ff944e3366eb13be4fd71efcd69450f89ba39f43/protobuf-7.35.1-cp310-abi3-manylinux2014_x86_64.whl> — `protobuf-7.35.1.dist-info/LICENSE`
 
 ````text
 Copyright 2008 Google Inc.  All rights reserved.
@@ -12371,63 +12013,8 @@ standalone and requires a support library to be linked with it.  This
 support library is itself covered by the above license.
 ````
 
-<a id="eva-agent-l98"></a>
-#### L98. Copyright attribution supplied in compliance report
-
-Applies to: protobuf 7.35.1
-
-Sources:
-
-- protobuf 7.35.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 5 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright 2008 Google Inc.
-Copyright 2008 Google Inc.
-````
-
-<a id="eva-agent-l99"></a>
-#### L99. LICENSE
-
-Applies to: pycparser 3.0
-
-Sources:
-
-- pycparser 3.0 — <https://files.pythonhosted.org/packages/0c/c3/44f3fbbfa403ea2a7c779186dc20772604442dde72947e7d01069cbe98e3/pycparser-3.0-py3-none-any.whl> — `pycparser-3.0.dist-info/licenses/LICENSE`
-
-````text
-pycparser -- A C parser in Python
-
-Copyright (c) 2008-2022, Eli Bendersky
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted provided that the following conditions are met:
-
-* Redistributions of source code must retain the above copyright notice, this 
-  list of conditions and the following disclaimer.
-* Redistributions in binary form must reproduce the above copyright notice, 
-  this list of conditions and the following disclaimer in the documentation 
-  and/or other materials provided with the distribution.
-* Neither the name of the copyright holder nor the names of its contributors may 
-  be used to endorse or promote products derived from this software without 
-  specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE 
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE 
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR 
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE 
-GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) 
-HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT 
-LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT 
-OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-````
-
-<a id="eva-agent-l100"></a>
-#### L100. LICENSE
+<a id="eva-agent-l82"></a>
+#### L82. LICENSE
 
 Applies to: pydantic 2.13.4
 
@@ -12459,8 +12046,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l101"></a>
-#### L101. LICENSE
+<a id="eva-agent-l83"></a>
+#### L83. LICENSE
 
 Applies to: pydantic-core 2.46.4
 
@@ -12492,75 +12079,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l102"></a>
-#### L102. AUTHORS.rst
-
-Applies to: pyjwt 2.13.0
-
-Sources:
-
-- pyjwt 2.13.0 — <https://files.pythonhosted.org/packages/a3/5e/ecf12fdb62546d64385c158514e9b2b671f7832108ef2ecd2020ce0af2d1/pyjwt-2.13.0-py3-none-any.whl> — `pyjwt-2.13.0.dist-info/licenses/AUTHORS.rst`
-
-````text
-Authors
-=======
-
-``pyjwt`` is currently written and maintained by `Jose Padilla <https://github.com/jpadilla>`_.
-Originally written and maintained by `Jeff Lindsay <https://github.com/progrium>`_.
-
-A full list of contributors can be found on GitHub’s `overview <https://github.com/jpadilla/pyjwt/graphs/contributors>`_.
-````
-
-<a id="eva-agent-l103"></a>
-#### L103. LICENSE
-
-Applies to: pyjwt 2.13.0
-
-Sources:
-
-- pyjwt 2.13.0 — <https://files.pythonhosted.org/packages/a3/5e/ecf12fdb62546d64385c158514e9b2b671f7832108ef2ecd2020ce0af2d1/pyjwt-2.13.0-py3-none-any.whl> — `pyjwt-2.13.0.dist-info/licenses/LICENSE`
-
-````text
-The MIT License (MIT)
-
-Copyright (c) 2015-2022 José Padilla
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-````
-
-<a id="eva-agent-l104"></a>
-#### L104. Copyright attribution supplied in compliance report
-
-Applies to: pyjwt 2.13.0
-
-Sources:
-
-- pyjwt 2.13.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 6 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2015-2022 Jose Padilla
-````
-
-<a id="eva-agent-l105"></a>
-#### L105. LICENSE
+<a id="eva-agent-l84"></a>
+#### L84. LICENSE
 
 Applies to: python-dateutil 2.9.0.post0
 
@@ -12625,29 +12145,27 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 The above BSD License Applies to all code, even that also covered by Apache 2.0.
 ````
 
-<a id="eva-agent-l106"></a>
-#### L106. Copyright attribution supplied in compliance report
+<a id="eva-agent-l85"></a>
+#### L85. Copyright attribution supplied in compliance report
 
 Applies to: python-dateutil 2.9.0.post0
 
 Sources:
 
-- python-dateutil 2.9.0.post0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 72 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- python-dateutil 2.9.0.post0 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright (c) 2015- - dateutil contributors
-Copyright (c) 2012-2014 - Tomi Pievilainen <tomi.pievilainen@iki.fi>
-Copyright (c) 2014-2016 - Yaron de Leeuw <me@jarondl.net>
-Copyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>
-Copyright 2017- dateutil contributors
 Copyright 2017- Paul Ganssle <paul@ganssle.io>
-Copyright (c) 2015- - Paul Ganssle <paul@ganssle.io>
+Copyright 2017- dateutil contributors (see AUTHORS file)
+Copyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>
+Copyright (c) 2012-2014 - Tomi Pieviläinen <tomi.pievilainen@iki.fi>
+Copyright (c) 2014-2016 - Yaron de Leeuw <me@jarondl.net>
+Copyright (c) 2015-     - Paul Ganssle <paul@ganssle.io>
+Copyright (c) 2015-     - dateutil contributors (see AUTHORS file)
 ````
 
-<a id="eva-agent-l107"></a>
-#### L107. LICENSE
+<a id="eva-agent-l86"></a>
+#### L86. LICENSE
 
 Applies to: python-dotenv 1.2.2
 
@@ -12685,8 +12203,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l108"></a>
-#### L108. LICENSE
+<a id="eva-agent-l87"></a>
+#### L87. LICENSE
 
 Applies to: pyyaml 6.0.3
 
@@ -12717,30 +12235,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l109"></a>
-#### L109. Copyright attribution supplied in compliance report
+<a id="eva-agent-l88"></a>
+#### L88. LICENSE.txt
 
-Applies to: pyyaml 6.0.3
-
-Sources:
-
-- pyyaml 6.0.3 — osc/fosslight_report_eva-agent.xlsx — SBOM row 7 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2017-2021 Ingy
-Copyright (c) 2006-2016 Kirill Simonov
-````
-
-<a id="eva-agent-l110"></a>
-#### L110. LICENSE.txt
-
-Applies to: regex 2026.7.19
+Applies to: regex 2026.12.6
 
 Sources:
 
-- regex 2026.7.19 — <https://files.pythonhosted.org/packages/2a/8e/096d00c7c480ef2ff4265349b14e2261d4ab787ba1f74e2e80d1c58079c3/regex-2026.7.19-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `regex-2026.7.19.dist-info/licenses/LICENSE.txt`
+- regex 2026.12.6 — <https://files.pythonhosted.org/packages/77/c5/0becdbd65e1b1963acb3194df828b7121920fee6f2d0c3ec1f041c74fa21/regex-2026.12.6-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `regex-2026.12.6.dist-info/licenses/LICENSE.txt`
 
 ````text
 This work was derived from the 're' module of CPython 2.6 and CPython 3.1,
@@ -12953,23 +12455,22 @@ All additions and alterations are licensed under the Apache 2.0 License.
    limitations under the License.
 ````
 
-<a id="eva-agent-l111"></a>
-#### L111. Copyright attribution supplied in compliance report
+<a id="eva-agent-l89"></a>
+#### L89. Copyright attribution supplied in compliance report
 
-Applies to: regex 2026.7.19
+Applies to: regex 2026.12.6
 
 Sources:
 
-- regex 2026.7.19 — osc/fosslight_report_eva-agent.xlsx — SBOM row 51 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- regex 2026.12.6 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-copyright (c) 1998-2001 by Secret Labs AB<br>Copyright 2020 Matthew Barnett
+copyright (c) 1998-2001 by Secret Labs AB
+Copyright 2020 Matthew Barnett
 ````
 
-<a id="eva-agent-l112"></a>
-#### L112. LICENSE
+<a id="eva-agent-l90"></a>
+#### L90. LICENSE
 
 Applies to: requests 2.34.2
 
@@ -12978,7 +12479,8 @@ Sources:
 - requests 2.34.2 — <https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl> — `requests-2.34.2.dist-info/licenses/LICENSE`
 
 ````text
-Apache License
+
+                                 Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
@@ -13154,8 +12656,8 @@ Apache License
       of your accepting any such warranty or additional liability.
 ````
 
-<a id="eva-agent-l113"></a>
-#### L113. NOTICE
+<a id="eva-agent-l91"></a>
+#### L91. NOTICE
 
 Applies to: requests 2.34.2
 
@@ -13168,25 +12670,8 @@ Requests
 Copyright 2019 Kenneth Reitz
 ````
 
-<a id="eva-agent-l114"></a>
-#### L114. Copyright attribution supplied in compliance report
-
-Applies to: requests 2.34.2
-
-Sources:
-
-- requests 2.34.2 — osc/fosslight_report_eva-agent.xlsx — SBOM row 80 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright Kenneth Reitz
-copyright (c) 2012 by Kenneth Reitz
-copyright (c) 2017 by Kenneth Reitz
-````
-
-<a id="eva-agent-l115"></a>
-#### L115. LICENSE
+<a id="eva-agent-l92"></a>
+#### L92. LICENSE
 
 Applies to: requests-oauthlib 2.0.0
 
@@ -13212,8 +12697,8 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ````
 
-<a id="eva-agent-l116"></a>
-#### L116. AUTHORS.rst
+<a id="eva-agent-l93"></a>
+#### L93. AUTHORS.rst
 
 Applies to: requests-toolbelt 1.0.0
 
@@ -13281,8 +12766,8 @@ Patches and Suggestions
 - Florence Blanc-Renaud <flo@redhat.com> (@flo-renaud)
 ````````````````````````
 
-<a id="eva-agent-l117"></a>
-#### L117. LICENSE
+<a id="eva-agent-l94"></a>
+#### L94. LICENSE
 
 Applies to: requests-toolbelt 1.0.0
 
@@ -13306,8 +12791,8 @@ Copyright 2014 Ian Cordasco, Cory Benfield
    limitations under the License.
 ````
 
-<a id="eva-agent-l118"></a>
-#### L118. LICENSE
+<a id="eva-agent-l95"></a>
+#### L95. LICENSE
 
 Applies to: six 1.17.0
 
@@ -13336,8 +12821,8 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l119"></a>
-#### L119. LICENSE
+<a id="eva-agent-l96"></a>
+#### L96. LICENSE
 
 Applies to: sniffio 1.3.1
 
@@ -13351,8 +12836,8 @@ licenses found in LICENSE.APACHE2 or LICENSE.MIT. Contributions to are
 made under the terms of *both* these licenses.
 ````
 
-<a id="eva-agent-l120"></a>
-#### L120. LICENSE.MIT
+<a id="eva-agent-l97"></a>
+#### L97. LICENSE.MIT
 
 Applies to: sniffio 1.3.1
 
@@ -13383,8 +12868,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-<a id="eva-agent-l121"></a>
-#### L121. LICENSE.md
+<a id="eva-agent-l98"></a>
+#### L98. LICENSE.md
 
 Applies to: starlette 1.3.1
 
@@ -13422,40 +12907,252 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l122"></a>
-#### L122. Copyright attribution supplied in compliance report
+<a id="eva-agent-l99"></a>
+#### L99. Copyright attribution supplied in compliance report
 
 Applies to: starlette 1.3.1
 
 Sources:
 
-- starlette 1.3.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 83 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- starlette 1.3.1 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright (c) 2018, Encode OSS Ltd (https://www.encode.io/)
+Copyright © 2018, Encode OSS Ltd (https://www.encode.io/).
 ````
 
-<a id="eva-agent-l123"></a>
-#### L123. Copyright attribution supplied in compliance report
+<a id="eva-agent-l100"></a>
+#### L100. LICENSE
 
 Applies to: tenacity 9.1.4
 
 Sources:
 
-- tenacity 9.1.4 — osc/fosslight_report_eva-agent.xlsx — SBOM row 84 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- tenacity 9.1.4 — <https://files.pythonhosted.org/packages/d7/c1/eb8f9debc45d3b7918a32ab756658a0904732f75e555402972246b0b8e71/tenacity-9.1.4-py3-none-any.whl> — `tenacity-9.1.4.dist-info/licenses/LICENSE`
 
 ````text
-Copyright 2016 Joshua Harlow
-Copyright 2013-2014 Ray
-Copyright 2016 Julien Danjou
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
 ````
 
-<a id="eva-agent-l124"></a>
-#### L124. LICENSE
+<a id="eva-agent-l101"></a>
+#### L101. Copyright attribution supplied in compliance report
+
+Applies to: tenacity 9.1.4
+
+Sources:
+
+- tenacity 9.1.4 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+
+````text
+Copyright 2016-2018 Julien Danjou
+Copyright 2017 Elisey Zanko
+Copyright 2016 Étienne Bersac
+Copyright 2016 Joshua Harlow
+Copyright 2013-2014 Ray Holder
+````
+
+<a id="eva-agent-l102"></a>
+#### L102. LICENSE
 
 Applies to: tiktoken 0.13.0
 
@@ -13487,8 +13184,85 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l125"></a>
-#### L125. LICENSE
+<a id="eva-agent-l103"></a>
+#### L103. LICENCE
+
+Applies to: tqdm 4.70.0
+
+Sources:
+
+- tqdm 4.70.0 — <https://files.pythonhosted.org/packages/f9/1c/01bfd571a64e7f270e6bab5e33777debe0edc56759233ce84f27dec92d14/tqdm-4.70.0-py3-none-any.whl> — `tqdm-4.70.0.dist-info/licenses/LICENCE`
+
+````text
+`tqdm` is a product of collaborative work.
+Unless otherwise stated, all authors (see commit logs) retain copyright
+for their respective work, and release the work under the MIT licence
+(text below).
+
+Exceptions or notable authors are listed below
+in reverse chronological order:
+
+* files: *
+  MPL-2.0 2015-2026 (c) Casper da Costa-Luis
+  [casperdcl](https://github.com/casperdcl).
+* files: tqdm/_tqdm.py
+  MIT 2016 (c) [PR #96] on behalf of Google Inc.
+* files: tqdm/_tqdm.py README.rst .gitignore
+  MIT 2013 (c) Noam Yorav-Raphael, original author.
+
+[PR #96]: https://github.com/tqdm/tqdm/pull/96
+
+
+Mozilla Public Licence (MPL) v. 2.0 - Exhibit A
+-----------------------------------------------
+
+This Source Code Form is subject to the terms of the
+Mozilla Public License, v. 2.0.
+If a copy of the MPL was not distributed with this project,
+You can obtain one at https://mozilla.org/MPL/2.0/.
+
+
+MIT License (MIT)
+-----------------
+
+Copyright (c) 2013 noamraph
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+````
+
+<a id="eva-agent-l104"></a>
+#### L104. Copyright attribution supplied in compliance report
+
+Applies to: tqdm 4.70.0
+
+Sources:
+
+- tqdm 4.70.0 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
+
+````text
+Copyright (c) 2015-2026 Casper da Costa-Luis
+Copyright (c) 2016 Google Inc.
+Copyright (c) 2013 Noam Yorav-Raphael, original author.
+Copyright (c) 2013 noamraph
+````
+
+<a id="eva-agent-l105"></a>
+#### L105. LICENSE
 
 Applies to: typing-inspection 0.4.2
 
@@ -13520,14 +13294,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l126"></a>
-#### L126. LICENSE.txt
+<a id="eva-agent-l106"></a>
+#### L106. LICENSE.txt
 
-Applies to: urllib3 2.7.0
+Applies to: urllib3 2.8.0
 
 Sources:
 
-- urllib3 2.7.0 — <https://files.pythonhosted.org/packages/7f/3e/5db95bcf282c52709639744ca2a8b149baccf648e39c8cc87553df9eae0c/urllib3-2.7.0-py3-none-any.whl> — `urllib3-2.7.0.dist-info/licenses/LICENSE.txt`
+- urllib3 2.8.0 — <https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl> — `urllib3-2.8.0.dist-info/licenses/LICENSE.txt`
 
 ````text
 MIT License
@@ -13553,23 +13327,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-<a id="eva-agent-l127"></a>
-#### L127. Copyright attribution supplied in compliance report
-
-Applies to: uuid-utils 0.17.0
-
-Sources:
-
-- uuid-utils 0.17.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 88 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright (c) 2023, Amin Alaee
-````
-
-<a id="eva-agent-l128"></a>
-#### L128. LICENSE.md
+<a id="eva-agent-l107"></a>
+#### L107. LICENSE.md
 
 Applies to: uvicorn 0.32.1
 
@@ -13607,23 +13366,21 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l129"></a>
-#### L129. Copyright attribution supplied in compliance report
+<a id="eva-agent-l108"></a>
+#### L108. Copyright attribution supplied in compliance report
 
 Applies to: uvicorn 0.32.1
 
 Sources:
 
-- uvicorn 0.32.1 — osc/fosslight_report_eva-agent.xlsx — SBOM row 89 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
+- uvicorn 0.32.1 — `fosslight_report_261209_eva-agent_3.4.0.xlsx` — `SBOM: Copyright Text`
 
 ````text
-Copyright (c) 2017-present, Encode OSS Ltd (https://www.encode.io/)
+Copyright © 2017-present, Encode OSS Ltd (https://www.encode.io/).
 ````
 
-<a id="eva-agent-l130"></a>
-#### L130. LICENSE
+<a id="eva-agent-l109"></a>
+#### L109. LICENSE
 
 Applies to: websocket-client 1.9.0
 
@@ -13632,7 +13389,8 @@ Sources:
 - websocket-client 1.9.0 — <https://files.pythonhosted.org/packages/34/db/b10e48aa8fff7407e67470363eac595018441cf32d5e1001567a7aeba5d2/websocket_client-1.9.0-py3-none-any.whl> — `websocket_client-1.9.0.dist-info/licenses/LICENSE`
 
 ````text
-Apache License
+
+                                 Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
@@ -13833,32 +13591,17 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
 ````
 
-<a id="eva-agent-l131"></a>
-#### L131. Copyright attribution supplied in compliance report
-
-Applies to: websocket-client 1.9.0
-
-Sources:
-
-- websocket-client 1.9.0 — osc/fosslight_report_eva-agent.xlsx — SBOM row 90 — `Copyright attribution supplied in compliance report`
-
-Source note: This attribution is reproduced from the compliance report. It is not represented as a license file recovered from the published package.
-
-````text
-Copyright 2025 engn33r
-Copyright 2025 engn33r
-````
-
-<a id="eva-agent-l132"></a>
-#### L132. LICENSE
+<a id="eva-agent-l110"></a>
+#### L110. LICENSE
 
 Applies to: websockets 15.0.1
 
 Sources:
 
-- websockets 15.0.1 — <https://files.pythonhosted.org/packages/fa/a8/5b41e0da817d64113292ab1f8247140aac61cbf6cfd085d6a0fa77f4984f/websockets-15.0.1-py3-none-any.whl> — `websockets-15.0.1.dist-info/LICENSE`
+- websockets 15.0.1 — <https://files.pythonhosted.org/packages/14/8f/aa61f528fba38578ec553c145857a181384c72b98156f858ca5c8e82d9d3/websockets-15.0.1-cp312-cp312-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl> — `websockets-15.0.1.dist-info/LICENSE`
 
 ````text
 Copyright (c) Aymeric Augustin and contributors
@@ -13887,14 +13630,14 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-<a id="eva-agent-l133"></a>
-#### L133. LICENSE
+<a id="eva-agent-l111"></a>
+#### L111. LICENSE
 
 Applies to: wrapt 2.3.0
 
 Sources:
 
-- wrapt 2.3.0 — <https://files.pythonhosted.org/packages/00/39/3daf9f47be208606586de4568ba6713db53ebc8fd7a575aea1fe57983b69/wrapt-2.3.0-py3-none-any.whl> — `wrapt-2.3.0.dist-info/licenses/LICENSE`
+- wrapt 2.3.0 — <https://files.pythonhosted.org/packages/28/7f/cfd9bc4b1f5e424eeea83d0493e43f3b1b02707ce8e50c47945873982bd5/wrapt-2.3.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl> — `wrapt-2.3.0.dist-info/licenses/LICENSE`
 
 ````text
 Copyright (c) 2013-2026, Graham Dumpleton
@@ -13922,6 +13665,753 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ````
+
+<a id="eva-agent-l112"></a>
+#### L112. LICENSE
+
+Applies to: xxhash 3.8.1
+
+Sources:
+
+- xxhash 3.8.1 — <https://files.pythonhosted.org/packages/18/96/34db781c8f0cf99c544ca1f2bc2e5bf55426e1eb4ca6de8ea5da56a9f352/xxhash-3.8.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl> — `xxhash-3.8.1.dist-info/licenses/LICENSE`
+
+````text
+Copyright (c) 2014-2024, Yue Du
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+````
+
+<a id="eva-agent-l113"></a>
+#### L113. LICENSE
+
+Applies to: zstandard 0.25.0
+
+Sources:
+
+- zstandard 0.25.0 — <https://files.pythonhosted.org/packages/53/60/7be26e610767316c028a2cbedb9a3beabdbe33e2182c373f71a1c0b88f36/zstandard-0.25.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl> — `zstandard-0.25.0.dist-info/licenses/LICENSE`
+
+````text
+Copyright (c) 2016, Gregory Szorc
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+````
+
+<a id="eva-agent-l114"></a>
+#### L114. LICENSE
+
+Applies to: helm-charts renovate-39.171.0
+
+Sources:
+
+- helm-charts renovate-39.171.0 — <https://github.com/renovatebot/helm-charts/blob/renovate-39.171.0/LICENSE> — `LICENSE`
+
+````text
+                    GNU AFFERO GENERAL PUBLIC LICENSE
+                       Version 3, 19 November 2007
+
+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+                            Preamble
+
+  The GNU Affero General Public License is a free, copyleft license for
+software and other kinds of works, specifically designed to ensure
+cooperation with the community in the case of network server software.
+
+  The licenses for most software and other practical works are designed
+to take away your freedom to share and change the works.  By contrast,
+our General Public Licenses are intended to guarantee your freedom to
+share and change all versions of a program--to make sure it remains free
+software for all its users.
+
+  When we speak of free software, we are referring to freedom, not
+price.  Our General Public Licenses are designed to make sure that you
+have the freedom to distribute copies of free software (and charge for
+them if you wish), that you receive source code or can get it if you
+want it, that you can change the software or use pieces of it in new
+free programs, and that you know you can do these things.
+
+  Developers that use our General Public Licenses protect your rights
+with two steps: (1) assert copyright on the software, and (2) offer
+you this License which gives you legal permission to copy, distribute
+and/or modify the software.
+
+  A secondary benefit of defending all users' freedom is that
+improvements made in alternate versions of the program, if they
+receive widespread use, become available for other developers to
+incorporate.  Many developers of free software are heartened and
+encouraged by the resulting cooperation.  However, in the case of
+software used on network servers, this result may fail to come about.
+The GNU General Public License permits making a modified version and
+letting the public access it on a server without ever releasing its
+source code to the public.
+
+  The GNU Affero General Public License is designed specifically to
+ensure that, in such cases, the modified source code becomes available
+to the community.  It requires the operator of a network server to
+provide the source code of the modified version running there to the
+users of that server.  Therefore, public use of a modified version, on
+a publicly accessible server, gives the public access to the source
+code of the modified version.
+
+  An older license, called the Affero General Public License and
+published by Affero, was designed to accomplish similar goals.  This is
+a different license, not a version of the Affero GPL, but Affero has
+released a new version of the Affero GPL which permits relicensing under
+this license.
+
+  The precise terms and conditions for copying, distribution and
+modification follow.
+
+                       TERMS AND CONDITIONS
+
+  0. Definitions.
+
+  "This License" refers to version 3 of the GNU Affero General Public License.
+
+  "Copyright" also means copyright-like laws that apply to other kinds of
+works, such as semiconductor masks.
+
+  "The Program" refers to any copyrightable work licensed under this
+License.  Each licensee is addressed as "you".  "Licensees" and
+"recipients" may be individuals or organizations.
+
+  To "modify" a work means to copy from or adapt all or part of the work
+in a fashion requiring copyright permission, other than the making of an
+exact copy.  The resulting work is called a "modified version" of the
+earlier work or a work "based on" the earlier work.
+
+  A "covered work" means either the unmodified Program or a work based
+on the Program.
+
+  To "propagate" a work means to do anything with it that, without
+permission, would make you directly or secondarily liable for
+infringement under applicable copyright law, except executing it on a
+computer or modifying a private copy.  Propagation includes copying,
+distribution (with or without modification), making available to the
+public, and in some countries other activities as well.
+
+  To "convey" a work means any kind of propagation that enables other
+parties to make or receive copies.  Mere interaction with a user through
+a computer network, with no transfer of a copy, is not conveying.
+
+  An interactive user interface displays "Appropriate Legal Notices"
+to the extent that it includes a convenient and prominently visible
+feature that (1) displays an appropriate copyright notice, and (2)
+tells the user that there is no warranty for the work (except to the
+extent that warranties are provided), that licensees may convey the
+work under this License, and how to view a copy of this License.  If
+the interface presents a list of user commands or options, such as a
+menu, a prominent item in the list meets this criterion.
+
+  1. Source Code.
+
+  The "source code" for a work means the preferred form of the work
+for making modifications to it.  "Object code" means any non-source
+form of a work.
+
+  A "Standard Interface" means an interface that either is an official
+standard defined by a recognized standards body, or, in the case of
+interfaces specified for a particular programming language, one that
+is widely used among developers working in that language.
+
+  The "System Libraries" of an executable work include anything, other
+than the work as a whole, that (a) is included in the normal form of
+packaging a Major Component, but which is not part of that Major
+Component, and (b) serves only to enable use of the work with that
+Major Component, or to implement a Standard Interface for which an
+implementation is available to the public in source code form.  A
+"Major Component", in this context, means a major essential component
+(kernel, window system, and so on) of the specific operating system
+(if any) on which the executable work runs, or a compiler used to
+produce the work, or an object code interpreter used to run it.
+
+  The "Corresponding Source" for a work in object code form means all
+the source code needed to generate, install, and (for an executable
+work) run the object code and to modify the work, including scripts to
+control those activities.  However, it does not include the work's
+System Libraries, or general-purpose tools or generally available free
+programs which are used unmodified in performing those activities but
+which are not part of the work.  For example, Corresponding Source
+includes interface definition files associated with source files for
+the work, and the source code for shared libraries and dynamically
+linked subprograms that the work is specifically designed to require,
+such as by intimate data communication or control flow between those
+subprograms and other parts of the work.
+
+  The Corresponding Source need not include anything that users
+can regenerate automatically from other parts of the Corresponding
+Source.
+
+  The Corresponding Source for a work in source code form is that
+same work.
+
+  2. Basic Permissions.
+
+  All rights granted under this License are granted for the term of
+copyright on the Program, and are irrevocable provided the stated
+conditions are met.  This License explicitly affirms your unlimited
+permission to run the unmodified Program.  The output from running a
+covered work is covered by this License only if the output, given its
+content, constitutes a covered work.  This License acknowledges your
+rights of fair use or other equivalent, as provided by copyright law.
+
+  You may make, run and propagate covered works that you do not
+convey, without conditions so long as your license otherwise remains
+in force.  You may convey covered works to others for the sole purpose
+of having them make modifications exclusively for you, or provide you
+with facilities for running those works, provided that you comply with
+the terms of this License in conveying all material for which you do
+not control copyright.  Those thus making or running the covered works
+for you must do so exclusively on your behalf, under your direction
+and control, on terms that prohibit them from making any copies of
+your copyrighted material outside their relationship with you.
+
+  Conveying under any other circumstances is permitted solely under
+the conditions stated below.  Sublicensing is not allowed; section 10
+makes it unnecessary.
+
+  3. Protecting Users' Legal Rights From Anti-Circumvention Law.
+
+  No covered work shall be deemed part of an effective technological
+measure under any applicable law fulfilling obligations under article
+11 of the WIPO copyright treaty adopted on 20 December 1996, or
+similar laws prohibiting or restricting circumvention of such
+measures.
+
+  When you convey a covered work, you waive any legal power to forbid
+circumvention of technological measures to the extent such circumvention
+is effected by exercising rights under this License with respect to
+the covered work, and you disclaim any intention to limit operation or
+modification of the work as a means of enforcing, against the work's
+users, your or third parties' legal rights to forbid circumvention of
+technological measures.
+
+  4. Conveying Verbatim Copies.
+
+  You may convey verbatim copies of the Program's source code as you
+receive it, in any medium, provided that you conspicuously and
+appropriately publish on each copy an appropriate copyright notice;
+keep intact all notices stating that this License and any
+non-permissive terms added in accord with section 7 apply to the code;
+keep intact all notices of the absence of any warranty; and give all
+recipients a copy of this License along with the Program.
+
+  You may charge any price or no price for each copy that you convey,
+and you may offer support or warranty protection for a fee.
+
+  5. Conveying Modified Source Versions.
+
+  You may convey a work based on the Program, or the modifications to
+produce it from the Program, in the form of source code under the
+terms of section 4, provided that you also meet all of these conditions:
+
+    a) The work must carry prominent notices stating that you modified
+    it, and giving a relevant date.
+
+    b) The work must carry prominent notices stating that it is
+    released under this License and any conditions added under section
+    7.  This requirement modifies the requirement in section 4 to
+    "keep intact all notices".
+
+    c) You must license the entire work, as a whole, under this
+    License to anyone who comes into possession of a copy.  This
+    License will therefore apply, along with any applicable section 7
+    additional terms, to the whole of the work, and all its parts,
+    regardless of how they are packaged.  This License gives no
+    permission to license the work in any other way, but it does not
+    invalidate such permission if you have separately received it.
+
+    d) If the work has interactive user interfaces, each must display
+    Appropriate Legal Notices; however, if the Program has interactive
+    interfaces that do not display Appropriate Legal Notices, your
+    work need not make them do so.
+
+  A compilation of a covered work with other separate and independent
+works, which are not by their nature extensions of the covered work,
+and which are not combined with it such as to form a larger program,
+in or on a volume of a storage or distribution medium, is called an
+"aggregate" if the compilation and its resulting copyright are not
+used to limit the access or legal rights of the compilation's users
+beyond what the individual works permit.  Inclusion of a covered work
+in an aggregate does not cause this License to apply to the other
+parts of the aggregate.
+
+  6. Conveying Non-Source Forms.
+
+  You may convey a covered work in object code form under the terms
+of sections 4 and 5, provided that you also convey the
+machine-readable Corresponding Source under the terms of this License,
+in one of these ways:
+
+    a) Convey the object code in, or embodied in, a physical product
+    (including a physical distribution medium), accompanied by the
+    Corresponding Source fixed on a durable physical medium
+    customarily used for software interchange.
+
+    b) Convey the object code in, or embodied in, a physical product
+    (including a physical distribution medium), accompanied by a
+    written offer, valid for at least three years and valid for as
+    long as you offer spare parts or customer support for that product
+    model, to give anyone who possesses the object code either (1) a
+    copy of the Corresponding Source for all the software in the
+    product that is covered by this License, on a durable physical
+    medium customarily used for software interchange, for a price no
+    more than your reasonable cost of physically performing this
+    conveying of source, or (2) access to copy the
+    Corresponding Source from a network server at no charge.
+
+    c) Convey individual copies of the object code with a copy of the
+    written offer to provide the Corresponding Source.  This
+    alternative is allowed only occasionally and noncommercially, and
+    only if you received the object code with such an offer, in accord
+    with subsection 6b.
+
+    d) Convey the object code by offering access from a designated
+    place (gratis or for a charge), and offer equivalent access to the
+    Corresponding Source in the same way through the same place at no
+    further charge.  You need not require recipients to copy the
+    Corresponding Source along with the object code.  If the place to
+    copy the object code is a network server, the Corresponding Source
+    may be on a different server (operated by you or a third party)
+    that supports equivalent copying facilities, provided you maintain
+    clear directions next to the object code saying where to find the
+    Corresponding Source.  Regardless of what server hosts the
+    Corresponding Source, you remain obligated to ensure that it is
+    available for as long as needed to satisfy these requirements.
+
+    e) Convey the object code using peer-to-peer transmission, provided
+    you inform other peers where the object code and Corresponding
+    Source of the work are being offered to the general public at no
+    charge under subsection 6d.
+
+  A separable portion of the object code, whose source code is excluded
+from the Corresponding Source as a System Library, need not be
+included in conveying the object code work.
+
+  A "User Product" is either (1) a "consumer product", which means any
+tangible personal property which is normally used for personal, family,
+or household purposes, or (2) anything designed or sold for incorporation
+into a dwelling.  In determining whether a product is a consumer product,
+doubtful cases shall be resolved in favor of coverage.  For a particular
+product received by a particular user, "normally used" refers to a
+typical or common use of that class of product, regardless of the status
+of the particular user or of the way in which the particular user
+actually uses, or expects or is expected to use, the product.  A product
+is a consumer product regardless of whether the product has substantial
+commercial, industrial or non-consumer uses, unless such uses represent
+the only significant mode of use of the product.
+
+  "Installation Information" for a User Product means any methods,
+procedures, authorization keys, or other information required to install
+and execute modified versions of a covered work in that User Product from
+a modified version of its Corresponding Source.  The information must
+suffice to ensure that the continued functioning of the modified object
+code is in no case prevented or interfered with solely because
+modification has been made.
+
+  If you convey an object code work under this section in, or with, or
+specifically for use in, a User Product, and the conveying occurs as
+part of a transaction in which the right of possession and use of the
+User Product is transferred to the recipient in perpetuity or for a
+fixed term (regardless of how the transaction is characterized), the
+Corresponding Source conveyed under this section must be accompanied
+by the Installation Information.  But this requirement does not apply
+if neither you nor any third party retains the ability to install
+modified object code on the User Product (for example, the work has
+been installed in ROM).
+
+  The requirement to provide Installation Information does not include a
+requirement to continue to provide support service, warranty, or updates
+for a work that has been modified or installed by the recipient, or for
+the User Product in which it has been modified or installed.  Access to a
+network may be denied when the modification itself materially and
+adversely affects the operation of the network or violates the rules and
+protocols for communication across the network.
+
+  Corresponding Source conveyed, and Installation Information provided,
+in accord with this section must be in a format that is publicly
+documented (and with an implementation available to the public in
+source code form), and must require no special password or key for
+unpacking, reading or copying.
+
+  7. Additional Terms.
+
+  "Additional permissions" are terms that supplement the terms of this
+License by making exceptions from one or more of its conditions.
+Additional permissions that are applicable to the entire Program shall
+be treated as though they were included in this License, to the extent
+that they are valid under applicable law.  If additional permissions
+apply only to part of the Program, that part may be used separately
+under those permissions, but the entire Program remains governed by
+this License without regard to the additional permissions.
+
+  When you convey a copy of a covered work, you may at your option
+remove any additional permissions from that copy, or from any part of
+it.  (Additional permissions may be written to require their own
+removal in certain cases when you modify the work.)  You may place
+additional permissions on material, added by you to a covered work,
+for which you have or can give appropriate copyright permission.
+
+  Notwithstanding any other provision of this License, for material you
+add to a covered work, you may (if authorized by the copyright holders of
+that material) supplement the terms of this License with terms:
+
+    a) Disclaiming warranty or limiting liability differently from the
+    terms of sections 15 and 16 of this License; or
+
+    b) Requiring preservation of specified reasonable legal notices or
+    author attributions in that material or in the Appropriate Legal
+    Notices displayed by works containing it; or
+
+    c) Prohibiting misrepresentation of the origin of that material, or
+    requiring that modified versions of such material be marked in
+    reasonable ways as different from the original version; or
+
+    d) Limiting the use for publicity purposes of names of licensors or
+    authors of the material; or
+
+    e) Declining to grant rights under trademark law for use of some
+    trade names, trademarks, or service marks; or
+
+    f) Requiring indemnification of licensors and authors of that
+    material by anyone who conveys the material (or modified versions of
+    it) with contractual assumptions of liability to the recipient, for
+    any liability that these contractual assumptions directly impose on
+    those licensors and authors.
+
+  All other non-permissive additional terms are considered "further
+restrictions" within the meaning of section 10.  If the Program as you
+received it, or any part of it, contains a notice stating that it is
+governed by this License along with a term that is a further
+restriction, you may remove that term.  If a license document contains
+a further restriction but permits relicensing or conveying under this
+License, you may add to a covered work material governed by the terms
+of that license document, provided that the further restriction does
+not survive such relicensing or conveying.
+
+  If you add terms to a covered work in accord with this section, you
+must place, in the relevant source files, a statement of the
+additional terms that apply to those files, or a notice indicating
+where to find the applicable terms.
+
+  Additional terms, permissive or non-permissive, may be stated in the
+form of a separately written license, or stated as exceptions;
+the above requirements apply either way.
+
+  8. Termination.
+
+  You may not propagate or modify a covered work except as expressly
+provided under this License.  Any attempt otherwise to propagate or
+modify it is void, and will automatically terminate your rights under
+this License (including any patent licenses granted under the third
+paragraph of section 11).
+
+  However, if you cease all violation of this License, then your
+license from a particular copyright holder is reinstated (a)
+provisionally, unless and until the copyright holder explicitly and
+finally terminates your license, and (b) permanently, if the copyright
+holder fails to notify you of the violation by some reasonable means
+prior to 60 days after the cessation.
+
+  Moreover, your license from a particular copyright holder is
+reinstated permanently if the copyright holder notifies you of the
+violation by some reasonable means, this is the first time you have
+received notice of violation of this License (for any work) from that
+copyright holder, and you cure the violation prior to 30 days after
+your receipt of the notice.
+
+  Termination of your rights under this section does not terminate the
+licenses of parties who have received copies or rights from you under
+this License.  If your rights have been terminated and not permanently
+reinstated, you do not qualify to receive new licenses for the same
+material under section 10.
+
+  9. Acceptance Not Required for Having Copies.
+
+  You are not required to accept this License in order to receive or
+run a copy of the Program.  Ancillary propagation of a covered work
+occurring solely as a consequence of using peer-to-peer transmission
+to receive a copy likewise does not require acceptance.  However,
+nothing other than this License grants you permission to propagate or
+modify any covered work.  These actions infringe copyright if you do
+not accept this License.  Therefore, by modifying or propagating a
+covered work, you indicate your acceptance of this License to do so.
+
+  10. Automatic Licensing of Downstream Recipients.
+
+  Each time you convey a covered work, the recipient automatically
+receives a license from the original licensors, to run, modify and
+propagate that work, subject to this License.  You are not responsible
+for enforcing compliance by third parties with this License.
+
+  An "entity transaction" is a transaction transferring control of an
+organization, or substantially all assets of one, or subdividing an
+organization, or merging organizations.  If propagation of a covered
+work results from an entity transaction, each party to that
+transaction who receives a copy of the work also receives whatever
+licenses to the work the party's predecessor in interest had or could
+give under the previous paragraph, plus a right to possession of the
+Corresponding Source of the work from the predecessor in interest, if
+the predecessor has it or can get it with reasonable efforts.
+
+  You may not impose any further restrictions on the exercise of the
+rights granted or affirmed under this License.  For example, you may
+not impose a license fee, royalty, or other charge for exercise of
+rights granted under this License, and you may not initiate litigation
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+any patent claim is infringed by making, using, selling, offering for
+sale, or importing the Program or any portion of it.
+
+  11. Patents.
+
+  A "contributor" is a copyright holder who authorizes use under this
+License of the Program or a work on which the Program is based.  The
+work thus licensed is called the contributor's "contributor version".
+
+  A contributor's "essential patent claims" are all patent claims
+owned or controlled by the contributor, whether already acquired or
+hereafter acquired, that would be infringed by some manner, permitted
+by this License, of making, using, or selling its contributor version,
+but do not include claims that would be infringed only as a
+consequence of further modification of the contributor version.  For
+purposes of this definition, "control" includes the right to grant
+patent sublicenses in a manner consistent with the requirements of
+this License.
+
+  Each contributor grants you a non-exclusive, worldwide, royalty-free
+patent license under the contributor's essential patent claims, to
+make, use, sell, offer for sale, import and otherwise run, modify and
+propagate the contents of its contributor version.
+
+  In the following three paragraphs, a "patent license" is any express
+agreement or commitment, however denominated, not to enforce a patent
+(such as an express permission to practice a patent or covenant not to
+sue for patent infringement).  To "grant" such a patent license to a
+party means to make such an agreement or commitment not to enforce a
+patent against the party.
+
+  If you convey a covered work, knowingly relying on a patent license,
+and the Corresponding Source of the work is not available for anyone
+to copy, free of charge and under the terms of this License, through a
+publicly available network server or other readily accessible means,
+then you must either (1) cause the Corresponding Source to be so
+available, or (2) arrange to deprive yourself of the benefit of the
+patent license for this particular work, or (3) arrange, in a manner
+consistent with the requirements of this License, to extend the patent
+license to downstream recipients.  "Knowingly relying" means you have
+actual knowledge that, but for the patent license, your conveying the
+covered work in a country, or your recipient's use of the covered work
+in a country, would infringe one or more identifiable patents in that
+country that you have reason to believe are valid.
+
+  If, pursuant to or in connection with a single transaction or
+arrangement, you convey, or propagate by procuring conveyance of, a
+covered work, and grant a patent license to some of the parties
+receiving the covered work authorizing them to use, propagate, modify
+or convey a specific copy of the covered work, then the patent license
+you grant is automatically extended to all recipients of the covered
+work and works based on it.
+
+  A patent license is "discriminatory" if it does not include within
+the scope of its coverage, prohibits the exercise of, or is
+conditioned on the non-exercise of one or more of the rights that are
+specifically granted under this License.  You may not convey a covered
+work if you are a party to an arrangement with a third party that is
+in the business of distributing software, under which you make payment
+to the third party based on the extent of your activity of conveying
+the work, and under which the third party grants, to any of the
+parties who would receive the covered work from you, a discriminatory
+patent license (a) in connection with copies of the covered work
+conveyed by you (or copies made from those copies), or (b) primarily
+for and in connection with specific products or compilations that
+contain the covered work, unless you entered into that arrangement,
+or that patent license was granted, prior to 28 March 2007.
+
+  Nothing in this License shall be construed as excluding or limiting
+any implied license or other defenses to infringement that may
+otherwise be available to you under applicable patent law.
+
+  12. No Surrender of Others' Freedom.
+
+  If conditions are imposed on you (whether by court order, agreement or
+otherwise) that contradict the conditions of this License, they do not
+excuse you from the conditions of this License.  If you cannot convey a
+covered work so as to satisfy simultaneously your obligations under this
+License and any other pertinent obligations, then as a consequence you may
+not convey it at all.  For example, if you agree to terms that obligate you
+to collect a royalty for further conveying from those to whom you convey
+the Program, the only way you could satisfy both those terms and this
+License would be to refrain entirely from conveying the Program.
+
+  13. Remote Network Interaction; Use with the GNU General Public License.
+
+  Notwithstanding any other provision of this License, if you modify the
+Program, your modified version must prominently offer all users
+interacting with it remotely through a computer network (if your version
+supports such interaction) an opportunity to receive the Corresponding
+Source of your version by providing access to the Corresponding Source
+from a network server at no charge, through some standard or customary
+means of facilitating copying of software.  This Corresponding Source
+shall include the Corresponding Source for any work covered by version 3
+of the GNU General Public License that is incorporated pursuant to the
+following paragraph.
+
+  Notwithstanding any other provision of this License, you have
+permission to link or combine any covered work with a work licensed
+under version 3 of the GNU General Public License into a single
+combined work, and to convey the resulting work.  The terms of this
+License will continue to apply to the part which is the covered work,
+but the work with which it is combined will remain governed by version
+3 of the GNU General Public License.
+
+  14. Revised Versions of this License.
+
+  The Free Software Foundation may publish revised and/or new versions of
+the GNU Affero General Public License from time to time.  Such new versions
+will be similar in spirit to the present version, but may differ in detail to
+address new problems or concerns.
+
+  Each version is given a distinguishing version number.  If the
+Program specifies that a certain numbered version of the GNU Affero General
+Public License "or any later version" applies to it, you have the
+option of following the terms and conditions either of that numbered
+version or of any later version published by the Free Software
+Foundation.  If the Program does not specify a version number of the
+GNU Affero General Public License, you may choose any version ever published
+by the Free Software Foundation.
+
+  If the Program specifies that a proxy can decide which future
+versions of the GNU Affero General Public License can be used, that proxy's
+public statement of acceptance of a version permanently authorizes you
+to choose that version for the Program.
+
+  Later license versions may give you additional or different
+permissions.  However, no additional obligations are imposed on any
+author or copyright holder as a result of your choosing to follow a
+later version.
+
+  15. Disclaimer of Warranty.
+
+  THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY
+APPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT
+HOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY
+OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM
+IS WITH YOU.  SHOULD THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF
+ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
+
+  16. Limitation of Liability.
+
+  IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
+WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS
+THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY
+GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE
+USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF
+DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD
+PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS),
+EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGES.
+
+  17. Interpretation of Sections 15 and 16.
+
+  If the disclaimer of warranty and limitation of liability provided
+above cannot be given local legal effect according to their terms,
+reviewing courts shall apply local law that most closely approximates
+an absolute waiver of all civil liability in connection with the
+Program, unless a warranty or assumption of liability accompanies a
+copy of the Program in return for a fee.
+
+                     END OF TERMS AND CONDITIONS
+
+            How to Apply These Terms to Your New Programs
+
+  If you develop a new program, and you want it to be of the greatest
+possible use to the public, the best way to achieve this is to make it
+free software which everyone can redistribute and change under these terms.
+
+  To do so, attach the following notices to the program.  It is safest
+to attach them to the start of each source file to most effectively
+state the exclusion of warranty; and each file should have at least
+the "copyright" line and a pointer to where the full notice is found.
+
+    <one line to give the program's name and a brief idea of what it does.>
+    Copyright (C) <year>  <name of author>
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published
+    by the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+Also add information on how to contact you by electronic and paper mail.
+
+  If your software can interact with users remotely through a computer
+network, you should also make sure that it provides a way for users to
+get its source.  For example, if your program is a web application, its
+interface could display a "Source" link that leads users to an archive
+of the code.  There are many ways you could offer source, and different
+solutions will be better for different programs; see section 13 for the
+specific requirements.
+
+  You should also get your employer (if you work as a programmer) or school,
+if any, to sign a "copyright disclaimer" for the program, if necessary.
+For more information on this, and how to apply and follow the GNU AGPL, see
+<https://www.gnu.org/licenses/>.
+````
+
 
 ---
 

@@ -15,12 +15,16 @@ else
   installer_available=false
 fi
 
-for command in go install ln mktemp stat tar; do
+for command in cmp go install ln mktemp stat tar; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "[error] missing command: $command" >&2
     exit 1
   }
 done
+
+tool_notice_paths=(
+  NOTICES.md
+)
 
 remote_backend_paths=(
   scripts/download/build_nvidia_driver_repo.sh
@@ -90,13 +94,16 @@ done
 for path in "${remote_backend_shell_paths[@]}"; do
   chmod 0755 "$fixture_root/libexec/remote-root/$path"
 done
+for path in "${tool_notice_paths[@]}"; do
+  install -D -m 0644 "$repo_root/$path" "$fixture_root/share/doc/eva/$path"
+done
 
 release_root="$work_root/release #1"
 mkdir -p "$release_root"
 archive="$release_root/eva-tool_0.1.0-migration_linux_amd64.tar.gz"
 (
   cd "$fixture_root"
-  tar -czf "$archive" bin libexec
+  tar -czf "$archive" bin libexec share
 )
 # These packaging/dependency checks do not need privileged installation.
 # Prepared Releases have no scripts: the Tool's versioned helper root must
@@ -105,6 +112,18 @@ mapfile -t fixture_entries < <(tar -tzf "$archive")
 for path in "${remote_backend_paths[@]}"; do
   printf '%s\n' "${fixture_entries[@]}" | grep -Fxq "libexec/remote-root/$path"
 done
+archive_docs="$work_root/archive-docs"
+mkdir -p "$archive_docs"
+tar -xzf "$archive" -C "$archive_docs" share/doc/eva
+for path in "${tool_notice_paths[@]}"; do
+  [[ "$(printf '%s\n' "${fixture_entries[@]}" | grep -Fxc "share/doc/eva/$path")" == 1 ]]
+  cmp "$repo_root/$path" "$archive_docs/share/doc/eva/$path"
+  [[ "$(stat -c '%a' "$archive_docs/share/doc/eva/$path")" == 644 ]]
+done
+for component in eva-deployer eva-agent eva-app-backend eva-app-frontend eva-vision; do
+  grep -Fxq "<a id=\"$component\"></a>" "$archive_docs/share/doc/eva/NOTICES.md"
+done
+echo "[OK] EVA Tool archive preserves integrated Deployer, Agent, App, and Vision notices"
 "$fixture_root/libexec/remote-root/scripts/download/download_vision_models.sh" --help >/dev/null
 "$fixture_root/libexec/remote-root/scripts/publish/push_vision_models_to_harbor.sh" --help >/dev/null
 echo "[OK] EVA Tool archive contains runnable Vision backends and Python dependency"
@@ -155,6 +174,17 @@ assert_mode() {
   }
 }
 
+assert_installed_notices() {
+  local path installed
+  for path in "${tool_notice_paths[@]}"; do
+    installed="$install_root/opt/eva/tool/share/doc/eva/$path"
+    cmp "$repo_root/$path" "$installed"
+    assert_mode "$installed" 644
+    [[ "$("${sudo_cmd[@]}" stat -c '%U:%G' "$installed")" == root:root ]]
+  done
+}
+assert_installed_notices
+
 assert_mode "$install_root/opt/eva/tool/libexec/remote-root" 755
 assert_mode "$install_root/opt/eva/tool/libexec/remote-root/scripts/remote/publish_release_to_target.sh" 755
 assert_mode "$install_root/opt/eva/tool/libexec/remote-root/scripts/install/install_docker.sh" 755
@@ -172,6 +202,9 @@ EVA_INTERNAL_CURRENT_RELEASE_RECEIPT_PATH="$install_root/var/lib/eva/releases/cu
 for directory in \
   "$install_root/opt/eva/tool" \
   "$install_root/opt/eva/tool/bin" \
+  "$install_root/opt/eva/tool/share" \
+  "$install_root/opt/eva/tool/share/doc" \
+  "$install_root/opt/eva/tool/share/doc/eva" \
   "$install_root/opt/eva/tool/libexec" \
   "$install_root/opt/eva/tool/libexec/remote-root" \
   "$install_root/opt/eva/tool/libexec/remote-root/scripts" \
@@ -193,7 +226,7 @@ done
 VERSIONS_QUIET=1 bash -c '
   source "$1"
   load_deploy_versions
-  [[ -n "$EVA_AGENT_RELEASE" && -n "$K3S_DEFAULT_VERSION" && "$EVA_VISION_CHART_VERSION" == 3.3.0 ]]
+  [[ -n "$EVA_AGENT_RELEASE" && -n "$K3S_DEFAULT_VERSION" && "$EVA_VISION_CHART_VERSION" == 3.4.0 ]]
 ' bash "$install_root/opt/eva/tool/libexec/remote-root/scripts/lib/load_versions.sh"
 
 # A failure after receipt publication must restore the prior Tool, command
@@ -213,7 +246,7 @@ new_archive="$new_release_root/eva-tool_${new_version}_linux_amd64.tar.gz"
 rm -f "$new_release_root"/eva-tool_*_linux_amd64.tar.gz
 (
   cd "$new_fixture"
-  tar -czf "$new_archive" bin libexec
+  tar -czf "$new_archive" bin libexec share
 )
 mv "$new_release_root/eva-infra_0.1.0-migration.tar.gz" "$new_release_root/eva-infra_${new_version}.tar.gz"
 mv "$new_release_root/eva-solution_0.1.0-migration.tar.gz" "$new_release_root/eva-solution_${new_version}.tar.gz"
@@ -309,6 +342,7 @@ assert_installer_lock_available() {
 
 assert_current_release() {
   assert_installer_lock_available
+  assert_installed_notices
   local root="$1" expected_version="$2"
   [[ "$("$install_root/bin/eva" version | awk 'NR == 1 { print $1; exit }')" == "$expected_version" ]]
   EVA_INTERNAL_CURRENT_RELEASE_RECEIPT_PATH="$install_root/var/lib/eva/releases/current.yaml" \
@@ -488,7 +522,7 @@ ln -s bin/eva "$link_root/unsafe-link"
 link_archive="$work_root/symlink.tar.gz"
 (
   cd "$link_root"
-  tar -czf "$link_archive" bin libexec unsafe-link
+  tar -czf "$link_archive" bin libexec share unsafe-link
 )
 expect_rejected "$link_archive"
 
@@ -498,7 +532,7 @@ ln "$hard_link_root/bin/eva" "$hard_link_root/unsafe-hard-link"
 hard_link_archive="$work_root/hard-link.tar.gz"
 (
   cd "$hard_link_root"
-  tar -czf "$hard_link_archive" bin libexec unsafe-hard-link
+  tar -czf "$hard_link_archive" bin libexec share unsafe-hard-link
 )
 expect_rejected "$hard_link_archive"
 
@@ -508,7 +542,7 @@ mkfifo "$special_root/unsafe-fifo"
 special_archive="$work_root/special-file.tar.gz"
 (
   cd "$special_root"
-  tar -czf "$special_archive" bin libexec unsafe-fifo
+  tar -czf "$special_archive" bin libexec share unsafe-fifo
 )
 expect_rejected "$special_archive"
 

@@ -83,6 +83,12 @@ class IAMValuesTests(unittest.TestCase):
             "eva_traefik_ports_manage": False,
             "deploy_versions": {"eva_iam_chart_version": "3.3.0-beta.1"},
         }
+        self.chart_metadata = {
+            "apiVersion": "v2",
+            "name": "eva-iam",
+            "version": self.variables["eva_iam_chart_version"],
+        }
+        (self.root / "chart-metadata.yaml").write_text(yaml.safe_dump(self.chart_metadata))
         self.write_command("helm", '''#!/usr/bin/env python3
 import json
 import os
@@ -95,6 +101,10 @@ with (root / "helm.log").open("a") as log:
     log.write(json.dumps(args) + "\\n")
 if args[:2] == ["list", "--namespace"]:
     print("[]")
+elif args[:2] in (["repo", "add"], ["repo", "update"]):
+    pass
+elif args[:2] == ["show", "chart"]:
+    print((root / "chart-metadata.yaml").read_text())
 elif args[:2] == ["show", "values"]:
     print((root / "defaults.yaml").read_text())
 elif args[:2] == ["upgrade", "--install"]:
@@ -124,6 +134,9 @@ elif args[:2] == ["get", "values"]:
         print("fixture read failed", file=sys.stderr)
         sys.exit(43)
     print((root / "installed.yaml").read_text())
+else:
+    print("Unexpected fixture helm command: " + json.dumps(args), file=sys.stderr)
+    sys.exit(99)
 ''')
         self.write_command("kubectl", '''#!/usr/bin/env bash
 set -euo pipefail
@@ -231,7 +244,14 @@ esac
                 "eva_iam_values_file": str(self.root / "missing.yaml"),
             })
         commands = self.assert_artifacts()
-        self.assertIn(["show", "values", "eva-iam/eva-iam", "--version", "3.3.0-beta.1"], commands)
+        chart = str(self.root / "work/online-chart.tgz")
+        self.assertIn(["show", "chart", chart], commands)
+        self.assertIn(["show", "values", chart], commands)
+        installs = [command for command in commands if command[:2] == ["upgrade", "--install"]]
+        self.assertEqual(len(installs), 2)
+        for command in installs:
+            self.assertEqual(command[3], chart)
+            self.assertNotIn("--version", command)
         effective = self.read_values("effective-input-values.yaml")
         resolved = self.read_values("resolved-values.yaml")
         self.assertNotIn("name", effective["database"])
@@ -240,6 +260,19 @@ esac
         sources = self.read_values("values-sources.yaml")
         self.assertFalse(sources["workspace_override"])
         self.assertFalse(sources["cli_override"])
+
+    def test_wrong_downloaded_chart_stops_before_installation(self):
+        for field, wrong in (("name", "wrong-chart"), ("version", "3.2.0")):
+            with self.subTest(field=field):
+                (self.root / "chart-metadata.yaml").write_text(
+                    yaml.safe_dump({**self.chart_metadata, field: wrong})
+                )
+                output = self.run_play(
+                    [{"ansible.builtin.import_role": {"name": "eva_iam"}}], succeeds=False,
+                )
+                self.assertIn("Refusing to deploy a different chart or version", output)
+                self.assertFalse((self.root / "installed.yaml").exists())
+                self.assertFalse((self.root / "fetch-count").exists())
 
     def test_workspace_cli_set_and_handoff(self):
         workspace = self.root / "iam.yaml"

@@ -228,7 +228,7 @@
       {% if airgap_mode | default(false) | bool %}
       {{ eva_agent_offline_qdrant_chart_tgz | quote }} \
       {% else %}
-      qdrant/qdrant \
+      {{ eva_agent_qdrant_chart_source | default('qdrant/qdrant') | quote }} \
       --version {{ eva_agent_qdrant_chart_version | quote }} \
       {% endif %}
       --namespace "$namespace" \

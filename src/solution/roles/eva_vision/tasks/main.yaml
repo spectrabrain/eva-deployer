@@ -149,7 +149,7 @@
     KUBECONFIG: "{{ eva_vision_kubeconfig }}"
 
 - name: Update Helm repositories
-  ansible.builtin.command: helm repo update
+  ansible.builtin.command: helm repo update eva-vision
   changed_when: true
   when:
     - not (airgap_mode | default(false) | bool)

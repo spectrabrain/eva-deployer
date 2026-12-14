@@ -116,6 +116,11 @@ jobs:
       - name: Test EVA IAM values contract
         run: python3 scripts/test/test_eva_iam_values.py
 
+      - name: Test primary and fallback chart downloads
+        env:
+          EVA_TEST_HELM_DOWNLOAD: "1"
+        run: python3 scripts/test/test_chart_download_fallback.py
+
       - name: Test EVA Traefik TLS contract
         run: scripts/test/test_eva_iam_traefik_tls.sh
 

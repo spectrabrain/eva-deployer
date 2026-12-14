@@ -180,17 +180,38 @@
   when: eva_cli_chart_path | default('') | length > 0
 
 - name: Resolve EVA App chart source
+  vars:
+    _eva_app_download_chart: >-
+      {{ not (airgap_mode | bool) and (eva_cli_chart_path | default('') | length == 0)
+         and (eva_app_chart_repo_url == 'https://spectrabrain.github.io/eva-app-chart')
+         and (eva_app_chart_ref == 'eva-app/eva-app')
+         and (eva_app_chart_version is version('3.3.0', '>=')) }}
   ansible.builtin.set_fact:
+    eva_app_chart_download_required: "{{ _eva_app_download_chart | bool }}"
     eva_app_chart_source: >-
       {{
         (eva_cli_chart_path | default('') | length > 0)
         | ternary(
           eva_app_workdir ~ '/cli-chart.tgz',
           (airgap_mode | default(false) | bool)
-          | ternary(eva_app_offline_chart_tgz, eva_app_chart_ref)
+          | ternary(eva_app_offline_chart_tgz,
+                    eva_app_workdir ~ '/online-chart.tgz' if (_eva_app_download_chart | bool) else eva_app_chart_ref)
         )
       }}
   changed_when: false
+
+- name: Prepare EVA App chart with Pages first and Raw fallback
+  ansible.builtin.include_role:
+    name: eva_chart_download
+  vars:
+    eva_chart_download_name: eva-app
+    eva_chart_download_version: "{{ eva_app_chart_version }}"
+    eva_chart_download_primary_url: "{{ eva_app_chart_repo_url }}/eva-app-{{ eva_app_chart_version }}.tgz"
+    eva_chart_download_fallback_url: >-
+      {{ eva_app_chart_fallback_url | default(
+         'https://raw.githubusercontent.com/spectrabrain/eva-app-chart/gh-pages/eva-app-' ~ eva_app_chart_version ~ '.tgz') }}
+    eva_chart_download_dest: "{{ eva_app_chart_source }}"
+  when: eva_app_chart_download_required | bool
 
 - name: Add Helm repository for EVA App
   ansible.builtin.command: helm repo add eva-app {{ eva_app_chart_repo_url }} --force-update
@@ -202,15 +223,19 @@
   when:
     - not (airgap_mode | default(false) | bool)
     - eva_cli_chart_path | default('') | length == 0
+    - eva_app_chart_ref is not match('^https?://')
+    - not (eva_app_chart_download_required | bool)
   environment:
     KUBECONFIG: "{{ eva_app_kubeconfig }}"
 
 - name: Update Helm repositories
-  ansible.builtin.command: helm repo update
+  ansible.builtin.command: helm repo update eva-app
   changed_when: true
   when:
     - not (airgap_mode | default(false) | bool)
     - eva_cli_chart_path | default('') | length == 0
+    - eva_app_chart_ref is not match('^https?://')
+    - not (eva_app_chart_download_required | bool)
   environment:
     KUBECONFIG: "{{ eva_app_kubeconfig }}"
 

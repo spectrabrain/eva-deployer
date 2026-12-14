@@ -227,7 +227,8 @@ eva_vision_source() {
 }
 
 # App/IAM 3.3+ charts moved to SpectraBrain. Keep older releases usable and
-# share the same version boundary with the online roles.
+# share the same version boundary with the online roles. Pages remains primary;
+# the matching Raw archive is a download fallback, bypassing absolute index URLs.
 eva_product_chart_base() {
   local component="$1" version="$2"
   if [[ "$component" != app && "$component" != iam ]] ||
@@ -239,6 +240,15 @@ eva_product_chart_base() {
     printf 'https://spectrabrain.github.io/eva-%s-chart\n' "$component"
   else
     printf 'https://mellerikat.github.io/eva-%s\n' "$component"
+  fi
+}
+
+# No implicit mirror for legacy charts; retain their existing source contract.
+eva_product_chart_fallback_base() {
+  local base
+  base="$(eva_product_chart_base "$1" "$2")" || return "$?"
+  if [[ "$base" == https://spectrabrain.github.io/* ]]; then
+    printf 'https://raw.githubusercontent.com/spectrabrain/eva-%s-chart/gh-pages\n' "$1"
   fi
 }
 

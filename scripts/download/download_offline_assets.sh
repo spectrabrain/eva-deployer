@@ -83,40 +83,7 @@ mkdir -p "$EVA_CACHE_ROOT/nvidia/container-toolkit-debs"
 mkdir -p "$EVA_CACHE_ROOT/eva-agent/release/$EVA_AGENT_RELEASE"/{eva-agent,eva-agent-init,eva-agent-qdrant,eva-agent-vllm,plugins/eva-agent-qdrant}
 mkdir -p "$EVA_CACHE_ROOT/display_mode_selector"
 
-download_file() (
-  local url="$1"
-  local out="$2"
-  local partial rc
-  partial="$(mktemp "${out}.part.XXXXXX")" || return "$?"
-  trap 'rm -f "$partial"' EXIT
-  # Avoid HTTP/2 stream failures from upstream/CDN/proxy connections. Retry
-  # transport errors too, and publish the cache file only after curl succeeds.
-  if curl -fL --http1.1 --retry 3 --retry-all-errors --retry-delay 2 \
-    --connect-timeout 20 --max-time 1800 "$url" -o "$partial"; then
-    chmod 0644 "$partial" && mv -f "$partial" "$out"
-  else
-    rc=$?
-    return "$rc"
-  fi
-)
-
-fetch() {
-  local url="$1"
-  local out="$2"
-  echo "[download] $url -> $out"
-  download_file "$url" "$out"
-}
-
-fetch_optional() {
-  local url="$1"
-  local out="$2"
-  echo "[download-optional] $url -> $out"
-  if ! download_file "$url" "$out"; then
-    echo "[warn] optional download failed: $url"
-    return 1
-  fi
-  return 0
-}
+source "$REPO_ROOT/scripts/lib/download.sh"
 
 download_deb_packages() {
   local output_dir="$1"
@@ -464,16 +431,31 @@ fi
 # EVA App / Vision / Agent / IAM / Dock charts
 EVA_APP_CHART_BASE="${EVA_APP_CHART_BASE:-$(eva_product_chart_base app "$EVA_APP_CHART_VERSION")}"
 EVA_IAM_CHART_BASE="${EVA_IAM_CHART_BASE:-$(eva_product_chart_base iam "$EVA_IAM_CHART_VERSION")}"
+EVA_APP_CHART_FALLBACK_BASE="${EVA_APP_CHART_FALLBACK_BASE-$(eva_product_chart_fallback_base app "$EVA_APP_CHART_VERSION")}"
+EVA_IAM_CHART_FALLBACK_BASE="${EVA_IAM_CHART_FALLBACK_BASE-$(eva_product_chart_fallback_base iam "$EVA_IAM_CHART_VERSION")}"
+# Custom primary endpoints do not silently fall back to a public product chart.
+app_fallback_url="${EVA_APP_CHART_FALLBACK_URL-}"
+iam_fallback_url="${EVA_IAM_CHART_FALLBACK_URL-}"
+if [[ -z "${EVA_APP_CHART_FALLBACK_URL+x}" && -n "$EVA_APP_CHART_FALLBACK_BASE" &&
+      "$EVA_APP_CHART_BASE" == "$(eva_product_chart_base app "$EVA_APP_CHART_VERSION")" ]]; then
+  app_fallback_url="${EVA_APP_CHART_FALLBACK_BASE%/}/eva-app-${EVA_APP_CHART_VERSION}.tgz"
+fi
+if [[ -z "${EVA_IAM_CHART_FALLBACK_URL+x}" && -n "$EVA_IAM_CHART_FALLBACK_BASE" &&
+      "$EVA_IAM_CHART_BASE" == "$(eva_product_chart_base iam "$EVA_IAM_CHART_VERSION")" ]]; then
+  iam_fallback_url="${EVA_IAM_CHART_FALLBACK_BASE%/}/eva-iam-${EVA_IAM_CHART_VERSION}.tgz"
+fi
 # EVA-Dock 은 GitHub Pages 가 아니라 저장소 main 브랜치의 raw 경로에 tgz 를 게시합니다.
 EVA_DOCK_CHART_BASE="${EVA_DOCK_CHART_BASE:-https://raw.githubusercontent.com/spectrabrain/eva-dock-chart/main}"
-fetch "$EVA_APP_CHART_BASE/eva-app-${EVA_APP_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/eva-app/eva-app-${EVA_APP_CHART_VERSION}.tgz"
-fetch "$EVA_IAM_CHART_BASE/eva-iam-${EVA_IAM_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/eva-iam/eva-iam-${EVA_IAM_CHART_VERSION}.tgz"
+fetch_chart "$EVA_APP_CHART_BASE/eva-app-${EVA_APP_CHART_VERSION}.tgz" "$app_fallback_url" "$EVA_CACHE_ROOT/eva-app/eva-app-${EVA_APP_CHART_VERSION}.tgz"
+fetch_chart "$EVA_IAM_CHART_BASE/eva-iam-${EVA_IAM_CHART_VERSION}.tgz" "$iam_fallback_url" "$EVA_CACHE_ROOT/eva-iam/eva-iam-${EVA_IAM_CHART_VERSION}.tgz"
 fetch "${EVA_DOCK_CHART_BASE%/}/eva-dock-${EVA_DOCK_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/eva-dock/eva-dock-${EVA_DOCK_CHART_VERSION}.tgz"
 fetch "$(eva_vision_source chart "$EVA_VISION_CHART_VERSION")/eva-vision-${EVA_VISION_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/eva-vision/eva-vision-${EVA_VISION_CHART_VERSION}.tgz"
 fetch "${EVA_AGENT_CHART_BASE}/eva-agent-${EVA_AGENT_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/eva-agent/eva-agent-${EVA_AGENT_CHART_VERSION}.tgz"
 fetch "${EVA_AGENT_CHART_BASE}/eva-agent-vllm-${EVA_AGENT_VLLM_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/eva-agent/eva-agent-vllm-${EVA_AGENT_VLLM_CHART_VERSION}.tgz"
 fetch "${EVA_AGENT_CHART_BASE}/eva-agent-init-${EVA_AGENT_INIT_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/eva-agent/eva-agent-init-${EVA_AGENT_INIT_CHART_VERSION}.tgz"
-fetch "https://github.com/qdrant/qdrant-helm/releases/download/qdrant-${QDRANT_CHART_VERSION}/qdrant-${QDRANT_CHART_VERSION}.tgz" "$EVA_CACHE_ROOT/qdrant/qdrant-${QDRANT_CHART_VERSION}.tgz"
+fetch_chart "https://github.com/qdrant/qdrant-helm/releases/download/qdrant-${QDRANT_CHART_VERSION}/qdrant-${QDRANT_CHART_VERSION}.tgz" \
+  "${EVA_QDRANT_CHART_FALLBACK_URL-https://raw.githubusercontent.com/spectrabrain/eva-agent-chart/chartmuseum/qdrant-${QDRANT_CHART_VERSION}.tgz}" \
+  "$EVA_CACHE_ROOT/qdrant/qdrant-${QDRANT_CHART_VERSION}.tgz"
 
 # EVA Agent release values/templates/scripts
 AGENT_RELEASE_BASE="${EVA_AGENT_RELEASE_BASE}"

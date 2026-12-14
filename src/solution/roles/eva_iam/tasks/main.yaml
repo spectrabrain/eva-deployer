@@ -262,22 +262,43 @@
 
 # Everything below takes the chart from here, so repo-vs-tgz is decided in one place.
 - name: Resolve the eva-iam chart reference to install from
+  vars:
+    _eva_iam_download_chart: >-
+      {{ not (airgap_mode | bool) and (eva_cli_chart_path | default('') | length == 0)
+         and (eva_iam_chart_repo_url == 'https://spectrabrain.github.io/eva-iam-chart')
+         and (eva_iam_chart_ref == 'eva-iam/eva-iam')
+         and (eva_iam_chart_version is version('3.3.0', '>=')) }}
   ansible.builtin.set_fact:
+    eva_iam_chart_download_required: "{{ _eva_iam_download_chart | bool }}"
     eva_iam_chart_source: >-
       {{
         (eva_cli_chart_path | default('') | length > 0)
         | ternary(
             eva_iam_workdir ~ '/cli-chart.tgz',
-            eva_iam_offline_chart_tgz if (airgap_mode | bool) else eva_iam_chart_ref
+            eva_iam_offline_chart_tgz if (airgap_mode | bool) else
+            (eva_iam_workdir ~ '/online-chart.tgz' if (_eva_iam_download_chart | bool) else eva_iam_chart_ref)
           )
       }}
-    # A local .tgz is already version-pinned; --version on a local file is an error.
+    # Local archives are already version-pinned; downloaded metadata is validated.
     eva_iam_chart_version_arg: >-
       {{
         ''
-        if ((eva_cli_chart_path | default('') | length > 0) or (airgap_mode | bool))
+        if ((eva_cli_chart_path | default('') | length > 0) or (airgap_mode | bool) or (_eva_iam_download_chart | bool))
         else ('--version ' ~ eva_iam_chart_version)
       }}
+
+- name: Prepare EVA IAM chart with Pages first and Raw fallback
+  ansible.builtin.include_role:
+    name: eva_chart_download
+  vars:
+    eva_chart_download_name: eva-iam
+    eva_chart_download_version: "{{ eva_iam_chart_version }}"
+    eva_chart_download_primary_url: "{{ eva_iam_chart_repo_url }}/eva-iam-{{ eva_iam_chart_version }}.tgz"
+    eva_chart_download_fallback_url: >-
+      {{ eva_iam_chart_fallback_url | default(
+         'https://raw.githubusercontent.com/spectrabrain/eva-iam-chart/gh-pages/eva-iam-' ~ eva_iam_chart_version ~ '.tgz') }}
+    eva_chart_download_dest: "{{ eva_iam_chart_source }}"
+  when: eva_iam_chart_download_required | bool
 
 # NodePort pre-flight has to look at the effective value: values/eva-iam.yaml is the
 # last -f, so an override there wins over the rendered template.
@@ -397,6 +418,8 @@
   when:
     - not (airgap_mode | bool)
     - eva_cli_chart_path | default('') | length == 0
+    - eva_iam_chart_ref is not match('^https?://')
+    - not (eva_iam_chart_download_required | bool)
   environment:
     KUBECONFIG: "{{ eva_iam_kubeconfig }}"
 
@@ -407,6 +430,8 @@
   when:
     - not (airgap_mode | bool)
     - eva_cli_chart_path | default('') | length == 0
+    - eva_iam_chart_ref is not match('^https?://')
+    - not (eva_iam_chart_download_required | bool)
   environment:
     KUBECONFIG: "{{ eva_iam_kubeconfig }}"
 

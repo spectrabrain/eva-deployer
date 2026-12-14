@@ -289,6 +289,7 @@ class SharedFlowTests(unittest.TestCase):
         self.variables.update(eva_enabled_components="agent",eva_agent_vllm_profile="L40sx1",
             eva_agent_workdir=str(work), eva_agent_namespace="eva-agent", eva_agent_kubeconfig=self.env["KUBECONFIG"],
             eva_agent_vllm_chart_version="3.3.0",eva_agent_qdrant_chart_version="1.18.2",airgap_mode=False,
+            eva_agent_qdrant_chart_fallback_url="",
             eva_agent_image_repository=NEW+"eva-agent",eva_agent_image_tag="3.3.0",
             eva_agent_sync_aws_credentials=True,eva_agent_aws_profile="default",
             eva_agent_aws_credentials_secret_name="aws-credentials",
@@ -297,12 +298,12 @@ class SharedFlowTests(unittest.TestCase):
             eva_agent_aws_credentials_file_override=str(self.workspace/"credentials/aws_key.ini"),
             eva_agent_qdrant_post_renderer_arg="--post-renderer fixture-qdrant-renderer",
             eva_versions_file=str(ROOT/"src/solution/version.yaml"))
-        names={"Ensure sa-eva-agent serviceaccount exists","Create sa-eva-agent serviceaccount when missing",
+        names={"Resolve Qdrant chart source", "Ensure sa-eva-agent serviceaccount exists","Create sa-eva-agent serviceaccount when missing",
                "Create missing NKS CSI StorageClasses from the NCP init profile",
                "Validate exact NKS dependency manifests before changing workloads",
                "Install/Upgrade Qdrant (online)","Install/Upgrade eva-agent-vllm (online)"}
         shared=[t for t in yaml.safe_load((ROOT/"src/solution/roles/eva_agent/tasks/dependencies.yaml").read_text()) if t.get("name") in names]
-        self.assertEqual(len(shared),6)
+        self.assertEqual(len(shared),7)
         for task in shared:
             if task.get("ansible.builtin.include_tasks") == "init_cluster.yaml":
                 task["ansible.builtin.include_tasks"] = str(ROOT/"src/solution/roles/eva_agent/tasks/init_cluster.yaml")

@@ -6,7 +6,7 @@
   when: not (airgap_mode | default(false) | bool)
 
 - name: NFS CSI Driver Helm repo update
-  ansible.builtin.command: helm repo update
+  ansible.builtin.command: helm repo update csi-driver-nfs
   changed_when: false
   when: not (airgap_mode | default(false) | bool)
 

@@ -34,7 +34,8 @@ trap 'rm -rf "$TMP_ROOT"' EXIT
 
 for version in 3.1.8 3.2.0 3.3.0-beta.9 3.3.0-beta.1 3.3.0 4.0.0 "$EVA_APP_CHART_VERSION" "$EVA_IAM_CHART_VERSION"; do
   for component in app iam; do
-    printf '%s\t%s\t%s\n' "$component" "$version" "$(eva_product_chart_base "$component" "$version")"
+    printf '%s\t%s\t%s\t%s\n' "$component" "$version" "$(eva_product_chart_base "$component" "$version")" \
+      "$(eva_product_chart_fallback_base "$component" "$version")"
   done
 done >"$TMP_ROOT/chart-bases.tsv"
 
@@ -59,10 +60,13 @@ versions = {"app": catalog["eva_app_chart_version"], "iam": catalog["eva_iam_cha
 assert catalog["eva_app_deploy_version"] == versions["app"], "App image/chart catalog versions must match"
 bases = {}
 for line in (tmp / "chart-bases.tsv").read_text().splitlines():
-    component, version, base = line.split("\t")
+    component, version, base, fallback = line.split("\t")
     expected = (f"https://mellerikat.github.io/eva-{component}" if version in {"3.1.8", "3.2.0"}
                 else f"https://spectrabrain.github.io/eva-{component}-chart")
     assert base == expected, (component, version, base, expected)
+    expected_fallback = ("" if version in {"3.1.8", "3.2.0"}
+                         else f"https://raw.githubusercontent.com/spectrabrain/eva-{component}-chart/gh-pages")
+    assert fallback == expected_fallback, (component, version, fallback, expected_fallback)
     bases[component, version] = base
 
 # Isolated Helm state and no usable kubeconfig. Only client-side show/template
@@ -140,6 +144,14 @@ def caller_probe(component):
     selected["ansible.builtin.set_fact"] = {f"fixture_{component}_tls_caller": True}
     selected["name"] = f"Probe actual {component} TLS caller conditions without deployment"
     return selected
+
+
+def repo_probe(component, name, action):
+    selected, = [t for t in role_tasks[component] if t.get("name") == name]
+    # Exercise production conditions without touching Helm's config or network.
+    return {"name": f"Probe {component} repository {action}",
+            "when": deepcopy(selected["when"]),
+            "ansible.builtin.set_fact": {f"fixture_{component}_repo_{action}": True}}
 
 
 # Reuse the production handoff body verbatim, but render as an unprivileged
@@ -304,12 +316,24 @@ fixture_tasks += [caller_probe("app"), check("Require real handoff and typed TLS
 
 # Check both sides of the shared repository migration boundary using real online
 # defaults. These fact-only cases deliberately do not render a mismatched chart.
-boundary_tasks = tasks("app", "Set EVA App install defaults (on-premise)", "Resolve EVA App image repositories")
+boundary_tasks = tasks("app", "Set EVA App install defaults (on-premise)", "Resolve EVA App image repositories",
+                       "Resolve EVA App chart source")
 boundary_tasks += tasks("iam", "Resolve node-side user for eva-iam hostPath defaults",
-                        "Resolve node-side home for eva-iam hostPath defaults", "Set EVA IAM (SSO) install defaults")
+                        "Resolve node-side home for eva-iam hostPath defaults", "Set EVA IAM (SSO) install defaults",
+                        "Resolve eva-iam workspace paths", "Resolve eva-iam offline directory",
+                        "Resolve eva-iam chart source and image repositories",
+                        "Resolve the eva-iam chart reference to install from")
 boundary_tasks += [check("Shared chart helper matches actual online defaults",
                         "eva_app_chart_repo_url == fixture_app_base", "eva_iam_chart_repo_url == fixture_iam_base",
+                        "eva_app_chart_ref == fixture_app_ref", "eva_iam_chart_ref == fixture_iam_ref",
                         "eva_app_ecr_account == fixture_account", "eva_app_image_repository == fixture_app_repository")]
+for component, add_name, update_name in (
+        ("app", "Add Helm repository for EVA App", "Update Helm repositories"),
+        ("iam", "Add Helm repository for eva-iam", "Update Helm repository")):
+    boundary_tasks += [repo_probe(component, add_name, "add"), repo_probe(component, update_name, "update"),
+                       check(f"{component} repository access is limited to repository references",
+                             f"fixture_{component}_repo_add | default(false) == fixture_use_repo",
+                             f"fixture_{component}_repo_update | default(false) == fixture_use_repo")]
 inventory = {"all": {"children": {"fixtures": {"hosts": {}}, "boundary": {"hosts": {}}}}}
 for case in cases:
     inventory["all"]["children"]["fixtures"]["hosts"][case["name"]] = case["variables"]
@@ -319,10 +343,37 @@ for version in ("3.1.8", "3.2.0", "3.3.0", "4.0.0"):
     variables.update(eva_app_chart_version=version, eva_iam_chart_version=version,
                      eva_iam_effective_user_values={}, eva_iam_user_values={},
                      fixture_app_base=bases["app", version], fixture_iam_base=bases["iam", version],
+                     fixture_use_repo=not modern,
                      fixture_account="211722900905" if modern else "339713051385",
                      fixture_app_repository=("211722900905.dkr.ecr.ap-northeast-2.amazonaws.com/spectrabrain/eva-app"
                          if modern else "339713051385.dkr.ecr.ap-northeast-2.amazonaws.com/mellerikat/release/eva-app"))
+    for component in ("app", "iam"):
+        variables[f"fixture_{component}_ref"] = f"eva-{component}/eva-{component}"
     inventory["all"]["children"]["boundary"]["hosts"]["boundary-" + version.replace(".", "-")] = variables
+
+# Keep custom repositories, explicit refs and local overrides usable. Probe only
+# facts and conditions: these cases never perform a download or deployment.
+for scenario in ("custom-repo", "custom-ref", "direct-ref", "cli-chart", "airgap"):
+    variables = deepcopy(inventory["all"]["children"]["boundary"]["hosts"]["boundary-3-3-0"])
+    variables["fixture_use_repo"] = scenario in {"custom-repo", "custom-ref"}
+    for component in ("app", "iam"):
+        if scenario == "custom-repo":
+            variables[f"eva_{component}_chart_repo_url"] = f"https://charts.example.test/{component}"
+            variables[f"fixture_{component}_base"] = f"https://charts.example.test/{component}"
+            variables[f"fixture_{component}_ref"] = f"eva-{component}/eva-{component}"
+        elif scenario in {"custom-ref", "direct-ref"}:
+            reference = (f"https://charts.example.test/eva-{component}-3.3.0.tgz"
+                         if scenario == "direct-ref" else f"eva-{component}/custom-chart")
+            variables[f"eva_{component}_chart_ref"] = reference
+            variables[f"fixture_{component}_ref"] = reference
+    if scenario == "cli-chart":
+        variables["eva_cli_chart_path"] = "/fixture/chart.tgz"
+    elif scenario == "airgap":
+        variables["repository_mode"] = "remote_repository"
+        variables["repository_registry"] = "harbor.example.test:8443"
+        variables["fixture_app_repository"] = "harbor.example.test:8443/eva/eva-app"
+    inventory["all"]["children"]["boundary"]["hosts"][scenario] = variables
+boundary_count = len(inventory["all"]["children"]["boundary"]["hosts"])
 common = {"deploy_versions": catalog, "ansible_facts": "{{ fixture_facts }}", "ansible_connection": "local",
           "ansible_become": False}
 plays = [{"name": "Offline published App/IAM release contract", "hosts": "fixtures", "gather_facts": False,
@@ -335,7 +386,7 @@ for play in plays:
         assert len(modules) == 1 and modules <= allowed, selected["name"]
 (tmp / "inventory.yaml").write_text(yaml.safe_dump(inventory, sort_keys=False))
 (tmp / "playbook.yaml").write_text(yaml.safe_dump(plays, sort_keys=False))
-print(f"[INFO] executing {len(cases)} real-role render fixtures and 4 repository-boundary fixtures", flush=True)
+print(f"[INFO] executing {len(cases)} real-role render fixtures and {boundary_count} repository fixtures", flush=True)
 with (tmp / "ansible.log").open("w") as log:
     result = subprocess.run([ansible, "-i", str(tmp / "inventory.yaml"), str(tmp / "playbook.yaml")],
                             env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -430,9 +481,11 @@ for case in cases:
         account = options.get("account", "211722900905")
         assert snapshot["app_account"] == account and app_role["imagePullSecrets"]["account"] == account
         for component in ("app", "iam"):
-            expected_source = f"eva-{component}/eva-{component}" if online else str(directory / "cache" / f"eva-{component}" / f"eva-{component}-{versions[component]}.tgz")
+            expected_source = (str(directory / "home/.eva-iam/online-chart.tgz") if component == "iam"
+                               else f"/opt/eva-app/{versions['app']}/online-chart.tgz") if online else str(
+                                   directory / "cache" / f"eva-{component}" / f"eva-{component}-{versions[component]}.tgz")
             assert snapshot[f"{component}_chart_source"] == expected_source
-        assert snapshot["iam_version_arg"] == (f"--version {versions['iam']}" if online else "")
+        assert snapshot["iam_version_arg"] == ""
         resources = {}
         for component in ("app", "iam"):
             arguments = ["template", f"eva-{component}", archives[component], "--namespace", f"eva-{component}"]
@@ -518,5 +571,5 @@ for case in cases:
         print(f"[PASS] {name}: images, ingress/TLS, runtime URL/SSO and independent Redis", flush=True)
     except Exception as error:
         raise AssertionError(f"release contract fixture {name}: {error}") from error
-print(f"[PASS] App {versions['app']} / IAM {versions['iam']}: {len(cases)} offline render contracts + 4 boundary cases", flush=True)
+print(f"[PASS] App {versions['app']} / IAM {versions['iam']}: {len(cases)} offline render contracts + {boundary_count} repository cases", flush=True)
 PY_CONTRACT

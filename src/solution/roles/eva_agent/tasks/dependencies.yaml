@@ -43,6 +43,12 @@
     eva_agent_aws_profile: "{{ eva_agent_aws_profile | default('default') }}"
     eva_agent_sync_aws_credentials: "{{ eva_agent_sync_aws_credentials | default((not ((airgap_mode | default(false) | bool) or ((repository_mode | default('online_repository')) in ['remote_repository', 'local_repository']))) | ternary(1, 0)) }}"
     eva_agent_qdrant_chart_version: "{{ eva_agent_qdrant_chart_version | default(qdrant_chart_version) | mandatory }}"
+    # Agent chartmuseum also mirrors the exact pinned upstream Qdrant archive.
+    eva_agent_qdrant_chart_fallback_url: >-
+      {{ eva_agent_qdrant_chart_fallback_url
+         | default(eva_agent_cluster_deploy.qdrant_chart_fallback_url | default(
+             'https://raw.githubusercontent.com/spectrabrain/eva-agent-chart/chartmuseum/qdrant-'
+             ~ (eva_agent_qdrant_chart_version | default(qdrant_chart_version)) ~ '.tgz')) }}
     eva_agent_qdrant_values_file: >-
       {{
         eva_agent_qdrant_values_file
@@ -318,6 +324,26 @@
   become: false
   when: not ansible_check_mode
 
+- name: Resolve Qdrant chart source
+  ansible.builtin.set_fact:
+    eva_agent_qdrant_chart_source: >-
+      {{ eva_agent_offline_qdrant_chart_tgz if (airgap_mode | bool) else
+         (eva_agent_workdir ~ '/eva-agent-qdrant/online-chart.tgz'
+          if (eva_agent_qdrant_chart_fallback_url | length > 0) else 'qdrant/qdrant') }}
+
+- name: Prepare Qdrant chart with upstream first and Raw fallback
+  ansible.builtin.include_role:
+    name: eva_chart_download
+  vars:
+    eva_chart_download_name: qdrant
+    eva_chart_download_version: "{{ eva_agent_qdrant_chart_version }}"
+    eva_chart_download_primary_repo: https://qdrant.github.io/qdrant-helm
+    eva_chart_download_fallback_url: "{{ eva_agent_qdrant_chart_fallback_url }}"
+    eva_chart_download_dest: "{{ eva_agent_qdrant_chart_source }}"
+  when:
+    - not (airgap_mode | bool)
+    - eva_agent_qdrant_chart_fallback_url | length > 0
+
 - name: Add Helm repository for Qdrant
   ansible.builtin.command: helm repo add qdrant https://qdrant.github.io/qdrant-helm
   register: helm_repo_qdrant
@@ -325,7 +351,9 @@
   failed_when:
     - helm_repo_qdrant.rc != 0
     - "'already exists' not in (helm_repo_qdrant.stdout + helm_repo_qdrant.stderr)"
-  when: not (airgap_mode | default(false) | bool)
+  when:
+    - not (airgap_mode | default(false) | bool)
+    - eva_agent_qdrant_chart_fallback_url | length == 0
   environment:
     KUBECONFIG: "{{ eva_agent_kubeconfig }}"
 
@@ -341,9 +369,18 @@
     KUBECONFIG: "{{ eva_agent_kubeconfig }}"
 
 - name: Update Helm repositories
-  ansible.builtin.command: helm repo update
+  ansible.builtin.command: helm repo update eva-agent
   changed_when: true
   when: not (airgap_mode | default(false) | bool)
+  environment:
+    KUBECONFIG: "{{ eva_agent_kubeconfig }}"
+
+- name: Update Qdrant Helm repository
+  ansible.builtin.command: helm repo update qdrant
+  changed_when: true
+  when:
+    - not (airgap_mode | bool)
+    - eva_agent_qdrant_chart_fallback_url | length == 0
   environment:
     KUBECONFIG: "{{ eva_agent_kubeconfig }}"
 
@@ -1295,7 +1332,7 @@
       renderer: ""
     - component: qdrant
       release: eva-agent-qdrant
-      chart: qdrant/qdrant
+      chart: "{{ eva_agent_qdrant_chart_source | default('qdrant/qdrant') }}"
       version: "{{ eva_agent_qdrant_chart_version }}"
       renderer: "{{ eva_agent_qdrant_post_renderer_arg | regex_replace('^--post-renderer ', '') }}"
   loop_control:
@@ -1448,7 +1485,7 @@
 
 - name: Install/Upgrade Qdrant (online)
   ansible.builtin.command: >-
-    helm upgrade --install eva-agent-qdrant qdrant/qdrant
+    helm upgrade --install eva-agent-qdrant {{ eva_agent_qdrant_chart_source }}
     --version {{ eva_agent_qdrant_chart_version }}
     --namespace {{ eva_agent_namespace }}
     --create-namespace

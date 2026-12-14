@@ -1,0 +1,88 @@
+- name: Ensure the chart cache exists for normal and check-mode inspection
+  ansible.builtin.file:
+    path: "{{ eva_chart_download_dest | dirname }}"
+    state: directory
+    mode: '0755'
+  check_mode: false
+
+- name: Download the pinned chart from its primary endpoint
+  block:
+    - name: Fetch primary chart archive
+      ansible.builtin.get_url:
+        url: "{{ eva_chart_download_primary_url }}"
+        dest: "{{ eva_chart_download_dest }}"
+        timeout: "{{ eva_chart_download_timeout | default(10) | int }}"
+        force: true
+        mode: '0644'
+      check_mode: false
+      when: eva_chart_download_primary_repo | default('') | length == 0
+
+    - name: Pull primary chart through its Helm repository
+      ansible.builtin.command:
+        argv:
+          - timeout
+          - "{{ eva_chart_download_timeout | default(10) | int }}s"
+          - helm
+          - pull
+          - "{{ eva_chart_download_name }}"
+          - --repo
+          - "{{ eva_chart_download_primary_repo }}"
+          - --version
+          - "{{ eva_chart_download_version }}"
+          - --destination
+          - "{{ eva_chart_download_dest | dirname }}"
+      register: eva_chart_download_primary_pull
+      changed_when: true
+      check_mode: false
+      when: eva_chart_download_primary_repo | default('') | length > 0
+  rescue:
+    - name: Require an available chart fallback endpoint
+      ansible.builtin.assert:
+        that:
+          - eva_chart_download_fallback_url | default('') | length > 0
+        fail_msg: >-
+          Chart download failed at
+          {{ eva_chart_download_primary_repo | default(eva_chart_download_primary_url | default('')) }}.
+          No fallback URL is configured for {{ eva_chart_download_name }} {{ eva_chart_download_version }}.
+
+    - name: Report the chart download fallback
+      ansible.builtin.debug:
+        msg: >-
+          {{ eva_chart_download_name }} {{ eva_chart_download_version }}:
+          primary download failed; trying {{ eva_chart_download_fallback_url }}.
+
+    - name: Fetch fallback chart archive
+      ansible.builtin.get_url:
+        url: "{{ eva_chart_download_fallback_url }}"
+        dest: "{{ eva_chart_download_dest }}"
+        timeout: "{{ eva_chart_download_timeout | default(10) | int }}"
+        force: true
+        mode: '0644'
+      check_mode: false
+
+- name: Use the archive acquired from the primary Helm repository
+  ansible.builtin.copy:
+    src: "{{ eva_chart_download_dest | dirname }}/{{ eva_chart_download_name }}-{{ eva_chart_download_version }}.tgz"
+    dest: "{{ eva_chart_download_dest }}"
+    remote_src: true
+    mode: '0644'
+  check_mode: false
+  when:
+    - eva_chart_download_primary_repo | default('') | length > 0
+    - eva_chart_download_primary_pull.rc | default(1) == 0
+
+- name: Inspect the downloaded chart without contacting a repository
+  ansible.builtin.command:
+    argv: [helm, show, chart, "{{ eva_chart_download_dest }}"]
+  register: eva_chart_download_metadata
+  changed_when: false
+  check_mode: false
+
+- name: Require the exact chart name and version before deployment
+  ansible.builtin.assert:
+    that:
+      - (eva_chart_download_metadata.stdout | from_yaml).name == eva_chart_download_name
+      - (eva_chart_download_metadata.stdout | from_yaml).version | string == eva_chart_download_version | string
+    fail_msg: >-
+      Downloaded chart must be {{ eva_chart_download_name }} {{ eva_chart_download_version }}.
+      Refusing to deploy a different chart or version.

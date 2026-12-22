@@ -8,7 +8,7 @@ cuda_validate_plan() {
     /^Inst / {
       name=$2; sub(/:.*/, "", name)
       if ($3 ~ /^\[/) bad=1
-      if (name ~ /^(nvidia-|libnvidia-|cuda-drivers|linux-image|linux-modules|linux-headers|systemd|libsystemd|udev|libudev|libc6|libgcc-s1|gcc-[0-9]+-base)/ || name=="dpkg" || name=="libc-bin") bad=1
+      if (name ~ /^(nvidia-|libnvidia-|cuda-drivers|linux-image|linux-modules|linux-headers|systemd|libsystemd|udev|libudev|libgcc-s1|gcc-[0-9]+-base)/ || name=="libc6" || name=="dpkg" || name=="libc-bin") bad=1
       added[$2]=1
     }
     /^Conf / {if (!added[$2]) bad=1}
@@ -20,6 +20,14 @@ cuda_write_pins() {
   # stdin: binary:Package<TAB>Version<TAB>db:Status-Status
   awk -F '\t' '$3=="installed" {
     printf "Package: %s\nPin: version %s\nPin-Priority: 1001\n\n", $1, $2
+  }'
+}
+
+cuda_write_compiler_pins() {
+  awk -F '\t' '$3=="installed" && $1 ~ /^gcc-[0-9]+-base(:amd64)?$/ {
+    major=$1; sub(/^gcc-/, "", major); sub(/-base(:amd64)?$/, "", major)
+    printf "Package: gcc-%s gcc-%s-* g++-%s g++-%s-* cpp-%s cpp-%s-* libgcc-%s-dev libstdc++-%s-dev\n", major,major,major,major,major,major,major,major
+    printf "Pin: version %s\nPin-Priority: 1001\n\n", $2
   }'
 }
 
@@ -96,6 +104,7 @@ cuda_offline_main() {
   cp /var/lib/dpkg/status "$run/status.before"
   dpkg-query -W -f='${binary:Package}\t${Version}\t${db:Status-Status}\n' >"$run/packages.before.tsv"
   cuda_write_pins <"$run/packages.before.tsv" >"$run/preferences"
+  cuda_write_compiler_pins <"$run/packages.before.tsv" >>"$run/preferences"
   printf 'deb [trusted=yes arch=amd64] file:%s ./\n' "$repo" >"$run/sources.list"
   cat >"$run/apt.conf" <<EOF
 Dir::Etc::main "/dev/null";
@@ -126,7 +135,11 @@ EOF
     tail -n 16 "$run/update.log"; return 1;
   }
   apt-get --simulate --no-remove --no-install-recommends install cuda-toolkit-12-8=12.8.1-1 \
-    >"$run/plan.log" 2>&1 || { tail -n 24 "$run/plan.log"; return 1; }
+    >"$run/plan.log" 2>&1 || {
+      tail -n 24 "$run/plan.log"
+      echo '[STOP] Prepare matching GCC candidates using EVA_CUDA_TARGET_STATUS and signed snapshot sources; never unpin installed packages.' >&2
+      return 1
+    }
   cuda_validate_plan "$run/plan.log" || { grep -E '^(Inst |Remv |Conf )' "$run/plan.log"; return 1; }
   # Plan mode also proves no-download cache readiness; simulation alone never
   # reaches APT's real archive-path dispatch and could miss this failure.

@@ -375,6 +375,13 @@ func preparationEnvironment(work, cache, infra, solution string, rt managedrunti
 	if value, set := os.LookupEnv("EVA_VISION_MODELS"); set {
 		env["EVA_VISION_MODELS"] = value
 	}
+	// Explicit target compatibility inputs must reach the CUDA download backend.
+	// Do not inherit general host APT configuration or cache/work overrides.
+	for _, key := range []string{"EVA_CUDA_TARGET_STATUS", "EVA_CUDA_UBUNTU_SOURCES", "EVA_CUDA_GCC_MAJOR"} {
+		if value := os.Getenv(key); value != "" {
+			env[key] = value
+		}
+	}
 	// Proxy and public CA settings are transport configuration, not version or
 	// component overrides. User AWS/Docker/Python configuration is not inherited.
 	for _, key := range []string{"http_proxy", "https_proxy", "no_proxy", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR", "AWS_CA_BUNDLE"} {

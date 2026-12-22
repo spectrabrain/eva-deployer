@@ -11,6 +11,11 @@ cuda_validate_plan "$WORK/safe"
 printf 'Inst cuda-driver-dev-12-8 (12.8.90-1 local [amd64])\nConf cuda-driver-dev-12-8 (12.8.90-1 local [amd64])\n' >"$WORK/stubs"
 cuda_validate_plan "$WORK/stubs"
 echo '[OK] New CUDA tools and driver-dev link stubs are allowed (not a kernel driver).'
+printf 'Inst libc6-dev (1 local [amd64])\nConf libc6-dev (1 local [amd64])\nInst libc-dev-bin (1 local [amd64])\nConf libc-dev-bin (1 local [amd64])\n' >"$WORK/development"
+cuda_validate_plan "$WORK/development"
+printf 'Inst libc6-dev [older] (newer local [amd64])\n' >"$WORK/unsafe"
+if cuda_validate_plan "$WORK/unsafe" 2>/dev/null; then echo 'Installed libc6-dev upgrade accepted.' >&2; exit 1; fi
+echo '[OK] New libc development packages are allowed; existing revisions remain protected.'
 for name in nvidia-driver-580-open libnvidia-compute-580 cuda-drivers linux-image-generic \
   linux-modules-nvidia-580-open-generic linux-headers-generic systemd libsystemd0 udev libudev1 \
   libc6 libc-bin dpkg gcc-14-base libgcc-s1; do
@@ -35,6 +40,12 @@ grep -q '^Pin: version 255.4-1ubuntu8.18$' "$WORK/pins"
 [[ "$(grep -c '^Pin-Priority: 1001$' "$WORK/pins")" == 2 ]]
 if grep -q unfinished "$WORK/pins"; then exit 1; fi
 echo '[OK] Existing installed revisions and architectures are pinned exactly.'
+printf 'gcc-13-base:amd64\t13.3.0-6ubuntu2~24.04.1\tinstalled\ngcc-14-base:amd64\t14.2.0-4ubuntu2~24.04.2\tinstalled\n' \
+  | cuda_write_compiler_pins >"$WORK/compiler-pins"
+grep -q '^Package: gcc-13 gcc-13-\* g++-13 g++-13-\* cpp-13 cpp-13-\* libgcc-13-dev libstdc++-13-dev$' "$WORK/compiler-pins"
+grep -q '^Pin: version 13.3.0-6ubuntu2~24.04.1$' "$WORK/compiler-pins"
+grep -q '^Pin: version 14.2.0-4ubuntu2~24.04.2$' "$WORK/compiler-pins"
+echo '[OK] Compiler family candidates follow target GCC base revisions, not fixed customer versions.'
 
 # Mock only filesystem queries; no mounts or package commands are needed.
 # Called indirectly by the sourced cuda_require_space helper.

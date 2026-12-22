@@ -35,6 +35,35 @@ if args[:2] == ['get', 'nodes']:
     print('fixture-node Ready')
 elif args == ['get', '--raw=/readyz']:
     print('ok')
+elif args[:3] == ['get', 'crd', 'middlewares.traefik.io']:
+    if os.environ.get('N8N_NO_CRD') == '1':
+        print('Middleware CRD missing', file=sys.stderr)
+        sys.exit(1)
+    print('customresourcedefinition/middlewares.traefik.io')
+elif 'get' in args and 'ingress' in args:
+    if args[args.index('ingress') + 1] == '-o':
+        items = []
+        if os.environ.get('N8N_MANUAL_ROUTE') == '1':
+            items = [{'metadata': {'name': 'n8n-manual'}, 'spec': {'rules': [
+                {'http': {'paths': [{'path': '/n8n/'}]}}
+            ]}}]
+        print(json.dumps({'items': items}))
+    elif args[1] == 'eva-app':
+        print(os.environ.get('N8N_ENTRYPOINT', 'eva-h-32010'))
+    elif os.environ.get('N8N_PROXY_COLLISION') == '1':
+        print(json.dumps({'metadata': {'labels': {'app.kubernetes.io/managed-by': 'operator'}}}))
+    elif os.environ.get('N8N_PROXY_MANAGED') == '1':
+        print(json.dumps({'metadata': {'labels': {'app.kubernetes.io/managed-by': 'eva-deployer'}}}))
+elif 'get' in args and 'middlewares.traefik.io' in args:
+    print(json.dumps({'items': []}))
+elif args[:5] == ['-n', 'kube-system', 'get', 'service', 'traefik']:
+    print(json.dumps({'spec': {'ports': [{'port': 32010, 'targetPort': 'eva-http'}, {'port': 32443, 'targetPort': 32443}]}}))
+elif args[:5] == ['-n', 'kube-system', 'get', 'deployment', 'traefik']:
+    print(json.dumps({'spec': {'template': {'spec': {'containers': [{'args': [
+        '--entrypoints.eva-h-32010.address=:8000/tcp', '--entrypoints.eva-s-32443.address=:32443/tcp'
+    ], 'ports': [{'name': 'eva-http', 'containerPort': 8000}]}]}}}}))
+elif 'delete' in args and ('ingress' in args or 'middlewares.traefik.io' in args):
+    print('proxy resource deleted')
 elif args[:2] == ['create', 'namespace']:
     print(json.dumps({'apiVersion': 'v1', 'kind': 'Namespace', 'metadata': {'name': args[2]}}))
 elif args[:2] == ['create', '-f']:
@@ -268,7 +297,7 @@ for registry, mirror in config.get('mirrors', {}).items():
         task['ansible.builtin.import_tasks'] = str(precondition_file)
         return task
 
-    def run_role(self, mode='remote_repository', fail=False, overrides=None, precondition=False):
+    def run_role(self, mode='remote_repository', fail=False, overrides=None, precondition=False, expect_failure=False):
         tasks = yaml.safe_load((ROLES / 'n8n/tasks/main.yaml').read_text())
         stop = next(index for index, task in enumerate(tasks) if task['name'] == 'Wait for n8n API endpoint to become reachable')
         tasks = tasks[:stop]
@@ -278,6 +307,8 @@ for registry, mirror in config.get('mirrors', {}).items():
                 task['ansible.builtin.copy']['dest'] = str(manifest)
             if task['name'] == 'Apply n8n k3s manifest':
                 task['ansible.builtin.command']['cmd'] = 'kubectl apply -f ' + str(manifest)
+            if task['name'] == 'Validate optional n8n proxy manifest against the cluster':
+                task['ansible.builtin.command']['cmd'] = 'kubectl apply --dry-run=server -f ' + str(manifest)
             if 'ansible.builtin.include_tasks' in task:
                 task['ansible.builtin.include_tasks'] = str(ROLES / 'n8n/tasks' / task['ansible.builtin.include_tasks'])
         variables = {'repository_mode': mode, 'repository_registry': REGISTRY, 'repository_project': 'eva',
@@ -287,6 +318,8 @@ for registry, mirror in config.get('mirrors', {}).items():
                      'eva_registry_containerd_config': str(self.containerd),
                      'eva_registry_helper_path': str(self.root / 'registry.py')}
         variables.update(overrides or {})
+        tasks.append({'ansible.builtin.assert': {'that': ['n8n_api_base_url == fixture_expected_api']},
+                      'when': 'fixture_expected_api is defined'})
         plays = [{'hosts': 'all', 'gather_facts': False, 'vars': variables,
                   'tasks': ([self.registry_precondition()] if precondition else [])
                            + [{'ansible.builtin.include_vars': {'file': str(ROOT / 'src/solution/version.yaml')}}] + tasks}]
@@ -298,7 +331,8 @@ for registry, mirror in config.get('mirrors', {}).items():
         result = subprocess.run([self.playbook, '-i', 'server-a,', '-c', 'local', str(source)], env=environment,
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=80)
         self.assertNotIn(PASSWORD, result.stdout)
-        if fail:
+        self.last_output = result.stdout
+        if fail or expect_failure:
             self.assertNotEqual(result.returncode, 0, result.stdout)
         else:
             self.assertEqual(result.returncode, 0, result.stdout)
@@ -360,6 +394,78 @@ for registry, mirror in config.get('mirrors', {}).items():
         registry = yaml.safe_load(self.registry_config.read_text())
         self.assertEqual(registry['configs'], self.request['config']['configs'])
         self.assertEqual(registry['mirrors'][REGISTRY]['endpoint'], ['http://' + REGISTRY])
+
+    def test_optional_proxy_preserves_nodeport_and_uses_public_subpath(self):
+        documents = self.run_role(overrides={
+            'n8n_traefik_enabled': True, 'n8n_public_host': 'n8n.example.com',
+            'n8n_api_host': '192.0.2.75', 'n8n_path': '/tools/n8n/',
+            'fixture_expected_api': 'http://192.0.2.75:32010/tools/n8n',
+        })
+        deployment = next(doc for doc in documents if doc['kind'] == 'Deployment')
+        container = deployment['spec']['template']['spec']['containers'][0]
+        env = {item['name']: item['value'] for item in container['env']}
+        self.assertEqual(env['N8N_PATH'], '/tools/n8n/')
+        self.assertEqual(env['N8N_PROXY_HOPS'], '1')
+        self.assertEqual(env['N8N_EDITOR_BASE_URL'], 'http://n8n.example.com:32010/tools/n8n/')
+        self.assertEqual(env['WEBHOOK_URL'], env['N8N_EDITOR_BASE_URL'])
+        self.assertEqual(container['readinessProbe']['httpGet']['path'], '/healthz/readiness')
+        service = next(doc for doc in documents if doc['kind'] == 'Service')
+        self.assertEqual(service['spec']['ports'][0]['nodePort'], 30678)
+        ingress = next(doc for doc in documents if doc['kind'] == 'Ingress')
+        self.assertEqual(ingress['metadata']['annotations']['traefik.ingress.kubernetes.io/router.entrypoints'], 'eva-h-32010')
+        self.assertEqual(ingress['spec']['rules'][0]['http']['paths'][0]['path'], '/tools/n8n')
+        strip = next(doc for doc in documents if doc['kind'] == 'Middleware' and 'stripPrefix' in doc['spec'])
+        self.assertEqual(strip['spec']['stripPrefix']['prefixes'], ['/tools/n8n'])
+
+    def test_optional_https_proxy_uses_existing_tls_secret(self):
+        documents = self.run_role(overrides={'n8n_traefik_enabled': True, 'n8n_protocol': 'https',
+            'n8n_traefik_port': 32443, 'n8n_traefik_entrypoint': 'eva-s-32443',
+            'n8n_traefik_tls_secret': 'existing-n8n-tls',
+            'fixture_expected_api': 'https://192.0.2.75:32443/n8n'})
+        ingress = next(doc for doc in documents if doc['kind'] == 'Ingress')
+        self.assertEqual(ingress['spec']['tls'], [{'secretName': 'existing-n8n-tls'}])
+        self.assertEqual(ingress['metadata']['annotations']['traefik.ingress.kubernetes.io/router.tls'], 'true')
+
+    def test_optional_proxy_rejects_invalid_paths_missing_crd_and_operator_resources(self):
+        self.run_role(overrides={'n8n_traefik_enabled': True, 'n8n_path': '/n8n/../'},
+                      expect_failure=True)
+        self.assertIn('slash-terminated subpath', self.last_output)
+        self.env['N8N_NO_CRD'] = '1'
+        self.run_role(overrides={'n8n_traefik_enabled': True}, expect_failure=True)
+        self.assertIn('Middleware CRD missing', self.last_output)
+        self.env.pop('N8N_NO_CRD')
+        self.env['N8N_PROXY_COLLISION'] = '1'
+        self.run_role(overrides={'n8n_traefik_enabled': True}, expect_failure=True)
+        self.assertIn('not managed by eva-deployer', self.last_output)
+        self.env.pop('N8N_PROXY_COLLISION')
+        self.env['N8N_MANUAL_ROUTE'] = '1'
+        self.run_role(overrides={'n8n_traefik_enabled': True}, expect_failure=True)
+        self.assertIn('already publishes', self.last_output)
+
+    def test_disabling_proxy_removes_only_managed_resources_and_restores_nodeport_urls(self):
+        self.env['N8N_PROXY_MANAGED'] = '1'
+        documents = self.run_role(overrides={'fixture_expected_api': 'http://192.0.2.75:30678'})
+        self.assertEqual({doc['kind'] for doc in documents}, {'PersistentVolumeClaim', 'Deployment', 'Service'})
+        container = documents[1]['spec']['template']['spec']['containers'][0]
+        env = {item['name']: item['value'] for item in container['env']}
+        self.assertNotIn('N8N_PATH', env)
+        self.assertEqual(env['WEBHOOK_URL'], 'http://192.0.2.75:30678/')
+        calls = [json.loads(line) for line in (self.root / 'calls.jsonl').read_text().splitlines()]
+        deletions = [call for call in calls if 'delete' in call and ('ingress' in call or 'middlewares.traefik.io' in call)]
+        self.assertEqual(len(deletions), 2)
+        self.assertTrue(all('-eva-' in ' '.join(call) for call in deletions))
+        self.assertFalse(any('n8n-manual' in ' '.join(call) for call in calls))
+
+    def test_optional_proxy_rejects_missing_ports_and_ambiguous_or_unknown_entrypoints(self):
+        for overrides, message in [
+            ({'n8n_traefik_port': 32011}, 'not exposed'),
+            ({'n8n_traefik_entrypoint': 'web,other'}, 'one existing entrypoint'),
+            ({'n8n_traefik_entrypoint': 'unknown'}, 'not configured'),
+            ({'n8n_traefik_port': 32443, 'n8n_traefik_entrypoint': 'eva-h-32010'}, 'not configured'),
+        ]:
+            with self.subTest(overrides=overrides):
+                self.run_role(overrides={'n8n_traefik_enabled': True, **overrides}, expect_failure=True)
+                self.assertIn(message, self.last_output)
 
     def test_infra_registry_merge_preserves_credentials_tls_and_other_mirrors(self):
         existing = {'mirrors': {'other.test': {'endpoint': ['https://other.test']}},

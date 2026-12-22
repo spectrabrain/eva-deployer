@@ -362,6 +362,43 @@ func TestNewServiceDefaults(t *testing.T) {
 	}
 }
 
+func TestServicePrepareForwardsExplicitCUDACompatibilityInputs(t *testing.T) {
+	inputs := map[string]string{
+		"EVA_CUDA_TARGET_STATUS":  filepath.Join(t.TempDir(), "target-dpkg-status"),
+		"EVA_CUDA_UBUNTU_SOURCES": filepath.Join(t.TempDir(), "approved-snapshot.list"),
+		"EVA_CUDA_GCC_MAJOR":      "13",
+	}
+	for key, value := range inputs {
+		t.Setenv(key, value)
+	}
+	for _, key := range []string{"APT_CONFIG", "EVA_CUDA_WORK", "PYTHONPATH", "BASH_ENV"} {
+		t.Setenv(key, "unapproved-ambient-override")
+	}
+	f := newServiceTestFixture(t)
+	if _, err := f.service.Prepare(context.Background(), f.options); err != nil {
+		t.Fatal(err)
+	}
+	assetsRan := false
+	for _, call := range f.calls {
+		if filepath.Base(call.Path) == "download_offline_assets.sh" {
+			assetsRan = true
+		}
+		for key, value := range inputs {
+			if call.Env[key] != value {
+				t.Fatalf("backend %s lost explicit %s", call.Path, key)
+			}
+		}
+		for _, key := range []string{"APT_CONFIG", "EVA_CUDA_WORK", "PYTHONPATH", "BASH_ENV"} {
+			if _, inherited := call.Env[key]; inherited {
+				t.Fatalf("backend %s inherited %s", call.Path, key)
+			}
+		}
+	}
+	if !assetsRan {
+		t.Fatal("CUDA asset preparation backend did not run")
+	}
+}
+
 func TestServicePrepareVerifiedImportableBundle(t *testing.T) {
 	for _, key := range []string{"EVA_K3S_VERSION", "EVA_AGENT_VERSION", "EVA_HARBOR_VERSION", "EVA_AGENT_RELEASE", "AWS_PROFILE", "AWS_DEFAULT_PROFILE", "DOCKER_CONFIG", "PYTHONPATH", "BASH_ENV"} {
 		t.Setenv(key, "inherited-private-override")

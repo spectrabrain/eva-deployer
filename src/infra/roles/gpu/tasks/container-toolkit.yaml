@@ -99,7 +99,10 @@
 
 - name: Install NVIDIA container toolkit package from offline apt bundle
   ansible.builtin.script:
-    cmd: "install_container_toolkit_offline.sh {{ (eva_cache_root ~ '/nvidia/container-toolkit-debs') | quote }}"
+    cmd: >-
+      {{ (role_path ~ '/../base/files/install_offline_packages.sh') | quote }} install
+      {{ (eva_cache_root ~ '/nvidia/container-toolkit-debs') | quote }}
+      libnvidia-container1 libnvidia-container-tools nvidia-container-toolkit-base nvidia-container-toolkit
   args:
     executable: /bin/bash
   register: gpu_nvidia_ctk_install

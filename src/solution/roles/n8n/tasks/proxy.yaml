@@ -1,0 +1,172 @@
+---
+- name: Inspect existing Deployer n8n proxy Ingress
+  ansible.builtin.command:
+    argv: [kubectl, -n, "{{ n8n_namespace }}", get, ingress, "{{ n8n_app_name }}-eva-proxy", --ignore-not-found, -o, json]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: n8n_proxy_existing
+  changed_when: false
+
+- name: Preserve operator-managed n8n proxy Ingress
+  ansible.builtin.assert:
+    that:
+      - >-
+        n8n_proxy_existing.stdout | length == 0 or
+        ((n8n_proxy_existing.stdout | from_json).metadata.labels | default({})).get('app.kubernetes.io/managed-by', '') == 'eva-deployer'
+    fail_msg: "The n8n proxy Ingress already exists but is not managed by eva-deployer."
+
+- name: Check Traefik Middleware CRD
+  ansible.builtin.command:
+    argv: [kubectl, get, crd, middlewares.traefik.io, -o, name]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+  when: n8n_traefik_enabled or n8n_proxy_existing.stdout | length > 0
+
+- name: Inspect existing n8n proxy Middleware ownership
+  ansible.builtin.command:
+    argv: [kubectl, -n, "{{ n8n_namespace }}", get, middlewares.traefik.io, "{{ n8n_app_name }}-eva-slash", "{{ n8n_app_name }}-eva-strip", --ignore-not-found, -o, json]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: n8n_proxy_middlewares
+  changed_when: false
+  when: n8n_traefik_enabled or n8n_proxy_existing.stdout | length > 0
+
+- name: Preserve operator-managed n8n proxy Middleware
+  ansible.builtin.assert:
+    that:
+      - (item.metadata.labels | default({})).get('app.kubernetes.io/managed-by', '') == 'eva-deployer'
+    fail_msg: "A n8n proxy Middleware already exists but is not managed by eva-deployer."
+  loop: "{{ (n8n_proxy_middlewares.stdout | default('{\"items\": []}', true) | from_json)['items'] }}"
+
+- name: Inspect existing Traefik listener
+  ansible.builtin.command:
+    argv: [kubectl, -n, kube-system, get, service, traefik, -o, json]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: n8n_proxy_listener
+  changed_when: false
+  when: n8n_traefik_enabled
+
+- name: Require the existing Traefik public port
+  ansible.builtin.assert:
+    that:
+      - >-
+        ((n8n_proxy_listener.stdout | from_json).spec.ports | selectattr('port', 'equalto', n8n_traefik_port | int) | list | length > 0) or
+        ((n8n_proxy_listener.stdout | from_json).spec.ports | selectattr('nodePort', 'defined') | selectattr('nodePort', 'equalto', n8n_traefik_port | int) | list | length > 0)
+    fail_msg: "Requested n8n public port is not exposed by the existing Traefik Service; no listener is changed automatically."
+  when: n8n_traefik_enabled
+
+- name: Resolve the existing Traefik Service port mapping
+  ansible.builtin.set_fact:
+    n8n_proxy_service_port: >-
+      {{ (((n8n_proxy_listener.stdout | from_json).spec.ports | selectattr('port', 'equalto', n8n_traefik_port | int) | list) +
+          ((n8n_proxy_listener.stdout | from_json).spec.ports | selectattr('nodePort', 'defined') | selectattr('nodePort', 'equalto', n8n_traefik_port | int) | list)) | first }}
+  when: n8n_traefik_enabled
+
+- name: Inspect existing n8n namespace routes
+  ansible.builtin.command:
+    argv: [kubectl, -n, "{{ n8n_namespace }}", get, ingress, -o, json]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: n8n_proxy_routes
+  changed_when: false
+  when: n8n_traefik_enabled
+
+- name: Prevent conflicting manual n8n subpath routes
+  ansible.builtin.assert:
+    that:
+      - >-
+        item.metadata.name == n8n_app_name ~ '-eva-proxy' or
+        (item.spec.rules | default([]) | selectattr('http', 'defined') | map(attribute='http.paths') | flatten
+         | map(attribute='path') | map('regex_replace', '/+$', '')
+         | select('equalto', n8n_path | regex_replace('/+$', '')) | list | length) == 0
+    fail_msg: "An existing Ingress already publishes the requested n8n subpath. Review the manual route separately; it is not changed automatically."
+  loop: "{{ (n8n_proxy_routes.stdout | default('{\"items\": []}', true) | from_json)['items'] }}"
+  when: n8n_traefik_enabled
+
+- name: Read entrypoint from existing EVA Ingress
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - -n
+      - "{{ n8n_traefik_reference_namespace | default('eva-app') }}"
+      - get
+      - ingress
+      - "{{ n8n_traefik_reference_ingress | default('eva-app') }}"
+      - -o
+      - 'jsonpath={.metadata.annotations.traefik\.ingress\.kubernetes\.io/router\.entrypoints}'
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: n8n_proxy_reference
+  changed_when: false
+  when:
+    - n8n_traefik_enabled
+    - n8n_traefik_entrypoint | length == 0
+
+- name: Resolve n8n proxy entrypoint
+  ansible.builtin.set_fact:
+    n8n_traefik_entrypoint: "{{ n8n_traefik_entrypoint if n8n_traefik_entrypoint | length > 0 else n8n_proxy_reference.stdout | default('') | trim }}"
+  when: n8n_traefik_enabled
+
+- name: Require exactly one n8n proxy entrypoint
+  ansible.builtin.assert:
+    that:
+      - n8n_traefik_entrypoint is match('^[A-Za-z0-9_-]+$')
+    fail_msg: "Specify one existing entrypoint for the requested Traefik port; empty or multiple entrypoints are not accepted."
+  when: n8n_traefik_enabled
+
+- name: Inspect configured Traefik entrypoints
+  ansible.builtin.command:
+    argv: [kubectl, -n, kube-system, get, deployment, traefik, -o, json]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: n8n_proxy_traefik
+  changed_when: false
+  when: n8n_traefik_enabled
+
+- name: Resolve the Traefik container port behind the public listener
+  ansible.builtin.set_fact:
+    n8n_proxy_container_port: >-
+      {{ n8n_proxy_service_port.get('targetPort', n8n_proxy_service_port.port)
+         if n8n_proxy_service_port.get('targetPort', n8n_proxy_service_port.port) is number
+         else ((n8n_proxy_traefik.stdout | from_json).spec.template.spec.containers
+               | map(attribute='ports', default=[]) | flatten
+               | selectattr('name', 'equalto', n8n_proxy_service_port.targetPort)
+               | map(attribute='containerPort') | first | default(0)) }}
+  when: n8n_traefik_enabled
+
+- name: Require the n8n entrypoint to match the existing Traefik port
+  ansible.builtin.assert:
+    that:
+      - >-
+        ((n8n_proxy_traefik.stdout | from_json).spec.template.spec.containers
+        | map(attribute='args') | flatten
+        | select('match', '(?i)^--entrypoints\.' ~ n8n_traefik_entrypoint ~ '\.address=.*:' ~ (n8n_proxy_container_port | string) ~ '(/tcp)?$')
+        | list | length) == 1
+    fail_msg: "The requested n8n entrypoint is not configured for the selected public port in the existing Traefik Deployment."
+  when: n8n_traefik_enabled
+
+- name: Check existing n8n proxy TLS Secret
+  ansible.builtin.command:
+    argv: [kubectl, -n, "{{ n8n_namespace }}", get, secret, "{{ n8n_traefik_tls_secret }}", -o, name]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+  when:
+    - n8n_traefik_enabled
+    - n8n_protocol == 'https'
+
+- name: Remove only Deployer-managed proxy resources when disabled
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  loop:
+    - [kubectl, -n, "{{ n8n_namespace }}", delete, ingress, "{{ n8n_app_name }}-eva-proxy", --ignore-not-found]
+    - [kubectl, -n, "{{ n8n_namespace }}", delete, middlewares.traefik.io, "{{ n8n_app_name }}-eva-slash", "{{ n8n_app_name }}-eva-strip", --ignore-not-found]
+  register: n8n_proxy_cleanup
+  changed_when: "'deleted' in n8n_proxy_cleanup.stdout"
+  when:
+    - not n8n_traefik_enabled
+    - n8n_proxy_existing.stdout | length > 0

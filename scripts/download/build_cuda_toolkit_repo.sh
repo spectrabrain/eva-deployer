@@ -31,14 +31,41 @@ deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https:
 deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main restricted universe multiverse
 deb [arch=amd64 signed-by=$WORK/nvidia.gpg] https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/ /
 EOF
-# Empty status makes dependency downloads independent of the preparation host.
-: >"$WORK/status"
+if [[ -n "${EVA_CUDA_UBUNTU_SOURCES:-}" ]]; then
+  [[ -r "$EVA_CUDA_UBUNTU_SOURCES" ]] || { echo '[STOP] Explicit Ubuntu sources missing.' >&2; exit 2; }
+  cat "$EVA_CUDA_UBUNTU_SOURCES" >"$WORK/sources.list"
+  printf 'deb [arch=amd64 signed-by=%s/nvidia.gpg] https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/ /\n' \
+    "$WORK" >>"$WORK/sources.list"
+fi
+roots=("cuda-toolkit-12-8=$VERSION")
+: >"$WORK/preferences"
+if [[ -n "${EVA_CUDA_TARGET_STATUS:-}" ]]; then
+  [[ -r "$EVA_CUDA_TARGET_STATUS" ]] || { echo '[STOP] Target dpkg status missing.' >&2; exit 2; }
+  cp "$EVA_CUDA_TARGET_STATUS" "$WORK/status"
+  dpkg-query --admindir="$WORK" -W -f='${binary:Package}\t${Version}\t${db:Status-Status}\n' >"$WORK/target-packages.tsv"
+  # shellcheck source=/dev/null
+  source "$ROOT/src/infra/roles/gpu/files/install_cuda_offline.sh"
+  cuda_write_pins <"$WORK/target-packages.tsv" >"$WORK/preferences"
+  cuda_write_compiler_pins <"$WORK/target-packages.tsv" >>"$WORK/preferences"
+  major="${EVA_CUDA_GCC_MAJOR:-13}"
+  [[ "$major" =~ ^[0-9]+$ ]] || { echo '[STOP] Invalid GCC major.' >&2; exit 2; }
+  revision="$(awk -F '\t' -v package="gcc-$major-base" '
+    {p=$1; sub(/:.*/, "", p)} p==package && $3=="installed" {print $2}
+  ' "$WORK/target-packages.tsv")"
+  [[ -n "$revision" && "$revision" != *$'\n'* ]] || {
+    echo "[STOP] Target must have one installed gcc-$major-base revision for compatibility planning." >&2; exit 1;
+  }
+  roots+=("gcc-$major=$revision" "g++-$major=$revision" "libgcc-$major-dev=$revision" "libstdc++-$major-dev=$revision")
+else
+  # Empty status makes dependency downloads independent of the preparation host.
+  : >"$WORK/status"
+fi
 cat >"$WORK/apt.conf" <<EOF
 Dir::Etc::main "/dev/null";
 Dir::Etc::parts "$WORK/empty";
 Dir::Etc::sourcelist "$WORK/sources.list";
 Dir::Etc::sourceparts "$WORK/empty";
-Dir::Etc::preferences "/dev/null";
+Dir::Etc::preferences "$WORK/preferences";
 Dir::Etc::preferencesparts "$WORK/empty";
 Dir::State::status "$WORK/status";
 Dir::State::lists "$WORK/lists";
@@ -52,6 +79,7 @@ APT::Architectures { "amd64"; };
 APT::Install-Recommends "false";
 APT::Install-Suggests "false";
 Acquire::Languages "none";
+Acquire::ForceHash "SHA256";
 Acquire::Retries "3";
 Acquire::https::Timeout "120";
 EOF
@@ -59,26 +87,48 @@ export APT_CONFIG="$WORK/apt.conf"
 apt-get -o APT::Update::Error-Mode=any update >"$WORK/logs/update.log" 2>&1 || {
   tail -n 20 "$WORK/logs/update.log"; exit 1;
 }
-apt-get --simulate --no-install-recommends install "cuda-toolkit-12-8=$VERSION" \
-  >"$WORK/logs/plan.log" 2>&1 || { tail -n 30 "$WORK/logs/plan.log"; exit 1; }
+apt-get --simulate --no-remove --no-install-recommends install "${roots[@]}" \
+  >"$WORK/logs/plan.log" 2>&1 || {
+    tail -n 30 "$WORK/logs/plan.log"
+    echo '[STOP] Required candidate revisions unavailable or incompatible. Supply matching signed Ubuntu snapshot sources; never remove target pins.' >&2
+    exit 1
+  }
+if [[ -n "${EVA_CUDA_TARGET_STATUS:-}" ]]; then
+  cuda_validate_plan "$WORK/logs/plan.log" || { cat "$WORK/logs/plan.log"; exit 1; }
+fi
 if grep -Eq '^Inst (nvidia-|libnvidia-|cuda-drivers|linux-image|linux-modules)' "$WORK/logs/plan.log"; then
   echo '[STOP] Unexpected driver/kernel dependency.' >&2; exit 1
 fi
-apt-get --print-uris --yes --no-install-recommends install "cuda-toolkit-12-8=$VERSION" \
+apt-get --print-uris --yes --no-remove --no-install-recommends install "${roots[@]}" \
   >"$WORK/logs/uris.log" 2>&1
-awk "/^'/ {count++; bytes+=\$3} END {printf \"[INFO] CUDA closure: %d DEBs, %.2f GiB download (empty-state model).\\n\",count,bytes/1073741824}" \
+awk "/^'/ {count++; bytes+=\$3} END {printf \"[INFO] CUDA uncached downloads: %d DEBs, %.2f GiB.\\n\",count,bytes/1073741824}" \
   "$WORK/logs/uris.log"
 echo "[INFO] Private plans: $WORK/logs; host packages and APT configuration unchanged."
 [[ "$ACTION" == download ]] || exit 0
-apt-get --download-only --yes --no-install-recommends install "cuda-toolkit-12-8=$VERSION" \
+apt-get --download-only --yes --no-remove --no-install-recommends install "${roots[@]}" \
   >"$WORK/logs/download.log" 2>&1 || { tail -n 25 "$WORK/logs/download.log"; exit 1; }
 STAGING="$(mktemp -d "$WORK/repo.XXXXXX")"
+declare -A selected=() found=()
+while read -r package revision; do
+  selected["$package|$revision"]=1
+done < <(awk '/^Inst / {p=$2; sub(/:.*/, "", p); v=$3; if (v ~ /^\[/) v=$4; sub(/^\(/, "", v); print p,v}' "$WORK/logs/plan.log")
+(( ${#selected[@]} > 0 )) || { echo '[STOP] No new CUDA archives required for this target.' >&2; exit 1; }
+# print-uris omits already-cached DEBs. Select the exact simulated closure by
+# metadata so a replay includes cached candidates but excludes stale versions.
 for deb in "$WORK/archives/"*.deb; do
+  [[ -f "$deb" ]] || continue
+  package="$(dpkg-deb -f "$deb" Package)"
+  revision="$(dpkg-deb -f "$deb" Version)"
+  [[ -n "${selected["$package|$revision"]:-}" ]] || continue
+  found["$package|$revision"]=1
   cp -l "$deb" "$STAGING/" 2>/dev/null || cp "$deb" "$STAGING/"
+done
+for package in "${!selected[@]}"; do
+  [[ -n "${found[$package]:-}" ]] || { echo "[STOP] Planned archive missing: $package" >&2; exit 1; }
 done
 (
   cd "$STAGING"
-  dpkg-scanpackages . /dev/null >Packages
+  dpkg-scanpackages --multiversion . /dev/null >Packages
   gzip -9nc Packages >Packages.gz
   sha256sum ./*.deb Packages Packages.gz >SHA256SUMS
 )

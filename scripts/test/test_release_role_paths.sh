@@ -38,12 +38,50 @@ while IFS=: read -r file _ reference; do
 done < <(grep -rn --include='*.yaml' --include='*.j2' '{{ eva_repo_root }}/' "$release/src" || true)
 
 # ansible.builtin.script runs a file from the role's own files/ directory.
-while IFS= read -r task_file; do
-  role_root="${task_file%/tasks/*}"
-  while IFS= read -r script; do
-    [[ -f "$role_root/files/$script" ]] || fail "${task_file#"$release"/} runs $script, which is not in ${role_root#"$release"/}/files"
-  done < <(awk '/ansible\.builtin\.script:/ { getline; if ($1 == "cmd:") print $2 }' "$task_file")
-done < <(find "$release/src" -path '*/roles/*/tasks/*.yaml' -type f)
+# Parse YAML quoting and nested blocks instead of treating the quote in
+# cmd: "helper.sh ..." as part of the filename.
+check_role_scripts() {
+  "${PYTHON:-python3}" - "$release" <<'PY'
+import pathlib
+import shlex
+import sys
+
+import yaml
+
+
+def scripts(tasks):
+    for task in tasks:
+        if "ansible.builtin.script" in task:
+            value = task["ansible.builtin.script"]
+            command = value["cmd"] if isinstance(value, dict) else value
+            yield shlex.split(command)[0]
+        for key in ("block", "rescue", "always"):
+            yield from scripts(task.get(key, []))
+
+
+release = pathlib.Path(sys.argv[1])
+for task_file in release.glob("src/**/roles/*/tasks/**/*.yaml"):
+    source = task_file.read_text()
+    if "ansible.builtin.script:" not in source:
+        continue
+    role_root = next(parent.parent for parent in task_file.parents if parent.name == "tasks")
+    for script in scripts(yaml.safe_load(source)):
+        if not (role_root / "files" / script).is_file():
+            raise SystemExit(f"[FAIL] {task_file.relative_to(release)} runs {script}, "
+                             f"which is not in {role_root.relative_to(release)}/files")
+PY
+}
+check_role_scripts
+cuda_helper="$release/src/infra/roles/gpu/files/install_cuda_offline.sh"
+mv "$cuda_helper" "$TMP_ROOT/install_cuda_offline.sh"
+if check_role_scripts >"$TMP_ROOT/script-path.log" 2>&1; then
+  fail "quoted script command accepted a missing CUDA helper"
+fi
+grep -Fq 'runs install_cuda_offline.sh' "$TMP_ROOT/script-path.log" || {
+  cat "$TMP_ROOT/script-path.log" >&2
+  fail "missing CUDA helper error does not identify the script"
+}
+mv "$TMP_ROOT/install_cuda_offline.sh" "$cuda_helper"
 
 # The shipped validator works from the Release, and the repository wrapper
 # still serves manual diagnosis.

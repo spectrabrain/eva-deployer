@@ -58,6 +58,12 @@
       set -uo pipefail
       debs_dir="$EVA_BASE_DEBS_DIR"
 
+      # Stop at the first package stage that breaks global consistency, rather
+      # than reporting a misleading CUDA keyring failure several roles later.
+      env -u APT_CONFIG apt-get -o Dir::State::status=/var/lib/dpkg/status --simulate check || exit 1
+      audit="$(dpkg --audit)" || exit 1
+      if [[ -n "$audit" ]]; then printf '[ERROR] Unfinished dpkg transactions:\n%s\n' "$audit" >&2; exit 1; fi
+
       # 실행 중인 시스템을 깨뜨릴 수 있는 패키지는 번들에 있어도 건드리지 않습니다.
       mapfile -d '' base_offline_debs < <(
         find "$debs_dir" \
@@ -140,6 +146,9 @@
         exit 1
       fi
       echo "[ok] 필수 패키지 확인 완료: ${required_packages[*]}"
+      env -u APT_CONFIG apt-get -o Dir::State::status=/var/lib/dpkg/status --simulate check || exit 1
+      audit="$(dpkg --audit)" || exit 1
+      if [[ -n "$audit" ]]; then printf '[ERROR] Base package stage left unfinished dpkg transactions:\n%s\n' "$audit" >&2; exit 1; fi
       {% endraw %}
   args:
     executable: /bin/bash

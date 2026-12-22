@@ -51,8 +51,8 @@ Bundle 생성에는 **Base Release 원본**을 사용합니다.
 
 ### Bundle 생성과 검증
 
-Agent를 설치할 대상 서버의 GPU 구성으로 **GPU profile만 선택하면 됩니다.**
-준비 서버의 GPU와는 무관합니다. `PRO6000-MIGx4`는 GPU 1장을 MIG 4개로 나눈 구성이며,
+Agent를 설치할 대상 서버의 **GPU profile과 정확한 커널(`uname -r`)을 확인**합니다.
+준비 서버의 GPU·커널과는 무관합니다. `PRO6000-MIGx4`는 GPU 1장을 MIG 4개로 나눈 구성이며,
 `PRO6000x1`은 MIG 없이 전체 GPU를 사용합니다.
 
 | 대상 GPU | 물리 GPU 수 | MIG 구성 | `--vllm-profile` |
@@ -68,31 +68,39 @@ Agent를 설치할 대상 서버의 GPU 구성으로 **GPU profile만 선택하�
 `L40sx2`와 `PRO5000-72GBx2`는 Agent Values 3.3.0 이상에서 지원합니다.
 Agent의 `chartmuseum/release/3.3.0`에 게시된 Docker/Harbor Values를 그대로 사용합니다.
 
-예를 들어 대상 서버가 L40S 1장이고 MIG를 사용하지 않으면 다음과 같이 실행합니다.
+예를 들어 대상 서버가 L40S 1장이고 MIG를 사용하지 않으며, **대상에서 확인한** 커널이
+`6.17.0-1025-oem`이면 다음과 같이 실행합니다. 커널 값은 예시이며 서버마다 확인합니다.
 
 ```bash
-sudo eva airgap prepare --vllm-profile L40sx1 --yes
+sudo eva airgap prepare --vllm-profile L40sx1 --target-kernel 6.17.0-1025-oem --yes
 ```
 
 선택한 profile의 vLLM 이미지만 포함하므로 Agent 설치 시 대상의 GPU·MIG 구성도 표와 같아야 합니다.
 다른 profile용 Bundle은 `--output`으로 다른 파일명을 지정해 준비합니다.
 Agent를 설치하지 않는 경우에는 예시의 `L40sx1`을 사용해도 됩니다.
 
-드라이버 옵션을 생략하면 모든 profile에서 **`nvidia-driver-580`과 의존 패키지**를 준비합니다.
-대상에서 `nvidia-smi`가 정상 동작하면 기존 드라이버를 유지하고, 없으면 Infra 단계에서
-`nvidia-driver-580`을 설치합니다. GPU profile과 드라이버 패키지의 1:1 매핑은 없습니다.
+드라이버 옵션을 생략하면 **PRO5000/PRO6000 Blackwell은 `nvidia-driver-580-open`**,
+그 외 profile은 `nvidia-driver-580`을 준비합니다. Blackwell은 이 준비 경로에서
+`580-open`만 허용하며 다른 branch는 별도 검증이 필요합니다.
+대상에서 `nvidia-smi`가 정상 동작하면 기존 드라이버를 유지합니다. 신규 오프라인 설치는
+Bundle의 검증된 패키지·버전·대상 커널 metadata를 사용합니다.
+준비 서버의 설치 상태·PPA와 분리된 공식 Ubuntu 저장소에서 **대상 커널 헤더·DKMS·빌드 도구와
+전체 필수 의존 패키지**를 받으며 새 커널 이미지는 설치·반입 대상으로 선택하지 않습니다.
+정확한 커널 헤더가 저장소에 없으면 준비 단계에서 중단합니다. 준비 서버의 커널로 대체하지 않습니다.
 
 추가 옵션은 필요한 경우에만 지정합니다. 전체 옵션은 `eva airgap prepare --help`로 확인합니다.
 
 | 옵션 | 생략 시 | 지정할 때 |
 | --- | --- | --- |
-| `--driver-package PACKAGE` | `nvidia-driver-580` | 다른 드라이버를 반입할 때. 신규 설치 시 `targets.server-a.ansible.gpu_driver_package`도 같은 패키지로 지정합니다. 예: `nvidia-driver-580-open` |
+| `--target-kernel UNAME_R` | **필수** | 대상 서버의 `uname -r` 결과. 준비 서버에서 명령 치환하지 않습니다. |
+| `--driver-package PACKAGE` | Blackwell: `nvidia-driver-580-open`; 그 외: `nvidia-driver-580` | 선택 패키지 변경. `gpu_driver_package`를 따로 지정했다면 Bundle과 일치해야 합니다. |
 | `--output FILE.tar.gz` | 사용자 홈의 기본 파일명 | 저장 위치를 바꾸거나 같은 Release의 다른 profile용 Bundle을 만들 때 |
 | `--display-mode-selector FILE.zip` | 포함 안 함 | 대상 GPU의 Display Mode 전환에 필요한 NVIDIA 배포 ZIP을 반입할 때 |
 | `--release PATH` | installer가 등록한 Current Release | 다른 Base Release로 준비할 때 |
 
 Bundle에는 해당 Release의 설치 패키지·차트·이미지·모델·Qdrant snapshot과 Runtime,
-Harbor 설치 파일이 포함됩니다. 실행 시 선택한 profile·드라이버 패키지와 저장 경로를 표시합니다.
+Harbor 설치 파일, **실제 CUDA 12.8 Toolkit DEB 저장소**가 포함됩니다. CUDA keyring만 반입하지 않습니다.
+실행 시 선택한 profile·드라이버 패키지·대상 커널과 저장 경로를 표시합니다.
 Bundle은 `sudo`를 실행한 원래 사용자 홈에
 `eva-airgap-bundle_<version>_<os>_<arch>.tar.gz`로 저장하며 해당 사용자가 복사할 수 있게
 소유권을 맞춥니다. 기존 파일은 덮어쓰지 않습니다.
@@ -204,8 +212,18 @@ vLLM 이미지는 1절에서 선택한 GPU profile 기준으로 포함됩니다.
 | Bundle | 준비 담당자가 전달한 파일·SHA-256·GPU profile·드라이버 패키지 확인 |
 | Harbor | 사용할 실제 IP/DNS:port와 project 확인; 다른 서버의 Harbor를 사용하면 실행 중이어야 함 |
 | GPU | Agent/Vision 설치 시 지원 GPU 확인, Agent는 Bundle과 동일한 GPU·MIG 구성 필요 |
+| 커널·패키지 | 드라이버 신규 설치 시 `uname -r`가 Bundle 준비값과 일치; `sudo apt-get --simulate check` 성공, `sudo dpkg --audit` 출력 없음 |
+| Secure Boot | 신규 DKMS 설치는 비활성 상태 확인 필요; 활성/미확인은 승인된 서명·MOK 절차 결정 후 진행 |
 | 서비스 | App/IAM 접속 주소, DNS·방화벽, TLS 인증서, 발급된 라이선스; 외부 IAM이면 SSO·Redis 연결값 |
 | 데이터 | 영구 저장소 경로·용량·권한, 기존 데이터 백업 |
+
+`nvidia-smi`가 정상인 기존 드라이버는 별도 보존 옵션 없이 재사용합니다. 이 경우 Bundle의
+드라이버 대상 커널에 맞추려고 서버 커널·드라이버를 변경하지 않습니다.
+CUDA 12.8은 `/usr/local/cuda-12.8/bin/nvcc --version`의 실제 버전으로 확인하고,
+없으면 Bundle의 CUDA 저장소에서 설치한 뒤 다시 검증합니다. `nvidia-smi`의 CUDA 표시는
+드라이버 지원 버전이며 Toolkit 설치 여부를 뜻하지 않습니다.
+CUDA 신규 설치 공간은 `/usr/local` 20GiB와 `/var/tmp` 6GiB가 필요하며,
+같은 파일시스템이면 합계 26GiB 이상의 여유 공간이 필요합니다.
 
 ### Harbor 주소 입력
 
@@ -223,6 +241,8 @@ vLLM 이미지는 1절에서 선택한 GPU profile 기준으로 포함됩니다.
 - 기존 Harbor를 사용하면 이미지·모델을 게시할 권한이 있는 인증을 준비합니다.
 - Local 설정에는 `credentials.aws`를 넣지 않으며, 대상 서버에 AWS credential을 반입하지 않습니다.
 - 재시도·업그레이드 시 기존 모델 캐시와 Qdrant 데이터의 **PV/PVC를 삭제하지 않습니다.**
+- 드라이버·Toolkit·CUDA 설치가 기존 GCC/systemd 정합성 오류나 기반 패키지 변경 필요로 중단되면
+  강제 설치하지 않습니다. 이전 서버 전용 downgrade 복구물을 새 서버에 적용하지 않습니다.
 
 ## 4. [Local 설치 서버] Bundle 반입·Tool 설치
 
@@ -342,6 +362,11 @@ Bundle의 이미지를 적재·게시합니다. Agent를 선택하면 Qdrant sna
 Vision 모델은 이후 `eva install`의 Vision 단계에서 게시하고 서비스 캐시에 배치합니다.
 기존 Harbor의 설정과 데이터를 재사용하며, 필요한 자산은 Bundle에서 가져옵니다.
 
+Docker 신규 설치는 Bundle의 로컬 저장소에서 필요한 패키지만 선택하고 기존 설치 버전을
+보존합니다. 설치 전후 전체 APT 의존성과 dpkg 상태를 검사하며, libc·systemd·커널·GPU 등
+기반 패키지 변경이 필요하면 강제 설치하지 않고 중단합니다. 이 경우 대상에 맞는 의존
+패키지를 준비한 뒤 다시 실행합니다. 캐시의 모든 DEB를 수동 일괄 설치하지 않습니다.
+
 Runtime 경로가 없거나 빈 디렉터리이면 Bundle로 자동 구성합니다. 비어 있지 않은 Runtime이
 유효하지 않으면 기존 내용을 보존하고 중단하므로, 내용을 삭제하지 말고 검증 오류를 확인합니다.
 
@@ -443,6 +468,7 @@ sudo eva inspect logs --tail 200
 | --- | --- |
 | `local prepare` 실패 | 터미널의 실패 단계와 원인을 확인하고 같은 준비 명령 재실행; 기존 캐시 파일 누락·크기 불일치 오류는 준비 담당자가 확인 |
 | cache·Chart·모델 누락 또는 OS 패키지 불일치 | 준비 담당자가 대상 환경에 맞는 Bundle을 다시 준비·검증 |
+| 재부팅 후에도 NVIDIA Driver/library version mismatch 발생 | 로드된 모듈·디스크 모듈·설치된 사용자 라이브러리 버전을 비교하고 설치 이력을 확인; 일반형 드라이버 강제 설치 금지 |
 | image pull 실패 | Harbor 주소·인증·적재 태그와 node/Pod 접근 확인 |
 | Vision 모델 준비 실패 | 캐시 무결성·모델 선택, Harbor 접근·게시 권한과 Vision 단계 로그 확인 |
 | Qdrant artifact 조회 실패 | `local prepare`의 snapshot 게시 결과와 tag·인증 확인 |

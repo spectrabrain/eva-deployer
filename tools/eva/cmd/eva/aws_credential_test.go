@@ -128,7 +128,7 @@ func TestRunAirgapRequestsAndValidatesAWSCredentialBeforePreparation(t *testing.
 			t.Cleanup(func() { os.Stderr = previousStderr; log.Close() })
 			var runErr error
 			stdout := captureRemoteTargetStdout(t, func() error {
-				runErr = run([]string{"airgap", "prepare", "--release", root, "--output", filepath.Join(t.TempDir(), "bundle.tar.gz"), "--vllm-profile", "L40sx1", "--yes"})
+				runErr = run([]string{"airgap", "prepare", "--release", root, "--output", filepath.Join(t.TempDir(), "bundle.tar.gz"), "--vllm-profile", "L40sx1", "--target-kernel", "6.17.0-1025-oem", "--yes"})
 				return nil
 			})
 			os.Stderr = previousStderr

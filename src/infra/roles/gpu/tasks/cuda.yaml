@@ -1,37 +1,32 @@
-- name: Check existing CUDA directories
-  ansible.builtin.shell: set -o pipefail && ls /usr/local/ | grep cuda
-  args:
-    executable: /bin/bash
-  register: gpu_cuda_existing_dirs
+- name: Check usable CUDA 12.8 compiler rather than a directory name
+  ansible.builtin.command: /usr/local/cuda-12.8/bin/nvcc --version
+  register: gpu_cuda_compiler_probe
   failed_when: false
   changed_when: false
   when:
     - gpu_has_nvidia
     - not ansible_check_mode
 
+- name: Resolve installed CUDA compiler readiness
+  ansible.builtin.set_fact:
+    gpu_cuda_ready: >-
+      {{ gpu_cuda_compiler_probe.rc == 0 and
+         'release 12.8,' in (gpu_cuda_compiler_probe.stdout | default('')) }}
+  when:
+    - gpu_has_nvidia
+    - not ansible_check_mode
+
 - name: Download CUDA keyring package (online)
   ansible.builtin.get_url:
-    url: "{{ gpu_cuda_keyring_url | default('https://developer.download.nvidia.com/compute/cuda/repos/wsl-ubuntu/x86_64/cuda-keyring_1.1-1_all.deb') }}"
+    url: "{{ gpu_cuda_keyring_url | default('https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb') }}"
     dest: /tmp/cuda-keyring_1.1-1_all.deb
     mode: '0644'
   register: gpu_cuda_keyring_download
   when:
     - gpu_has_nvidia
     - not ansible_check_mode
-    - gpu_cuda_existing_dirs.rc != 0
+    - not gpu_cuda_ready
     - not (airgap_mode | default(false) | bool)
-
-- name: Copy CUDA keyring package (offline bundle)
-  ansible.builtin.copy:
-    src: "{{ gpu_cuda_keyring_offline_path | default(eva_cache_root ~ '/cuda/cuda-keyring_1.1-1_all.deb') }}"
-    dest: /tmp/cuda-keyring_1.1-1_all.deb
-    mode: '0644'
-  register: gpu_cuda_keyring_download
-  when:
-    - gpu_has_nvidia
-    - not ansible_check_mode
-    - gpu_cuda_existing_dirs.rc != 0
-    - airgap_mode | default(false) | bool
 
 - name: Install CUDA keyring package
   ansible.builtin.apt:
@@ -41,7 +36,8 @@
   when:
     - gpu_has_nvidia
     - not ansible_check_mode
-    - gpu_cuda_existing_dirs.rc != 0
+    - not gpu_cuda_ready
+    - not (airgap_mode | default(false) | bool)
 
 - name: Install CUDA toolkit 12.8
   ansible.builtin.apt:
@@ -52,42 +48,69 @@
   when:
     - gpu_has_nvidia
     - not ansible_check_mode
-    - gpu_cuda_existing_dirs.rc != 0
+    - not gpu_cuda_ready
     - not (airgap_mode | default(false) | bool)
 
-- name: Install CUDA toolkit 12.8 from offline apt metadata
-  ansible.builtin.apt:
-    name: cuda-toolkit-12-8
-    state: present
-    update_cache: false
-  register: gpu_cuda_toolkit_install
+- name: Install CUDA toolkit from an isolated offline repository
   when:
     - gpu_has_nvidia
     - not ansible_check_mode
-    - gpu_cuda_existing_dirs.rc != 0
+    - not gpu_cuda_ready
     - airgap_mode | default(false) | bool
+  block:
+    - name: Check CUDA offline repository archive
+      ansible.builtin.stat:
+        path: "{{ gpu_cuda_repo_tar_path | default(eva_cache_root ~ '/cuda/cuda-toolkit-12-8-repo.tar.gz') }}"
+      register: gpu_cuda_repo_archive
+
+    - name: Require actual CUDA toolkit packages, not just the keyring
+      ansible.builtin.assert:
+        that: gpu_cuda_repo_archive.stat.exists
+        fail_msg: >-
+          CUDA offline repository is missing. Prepare it with
+          scripts/download/build_cuda_toolkit_repo.sh download and import
+          cuda/cuda-toolkit-12-8-repo.tar.gz. A CUDA keyring alone is not a toolkit bundle.
+
+    - name: Create CUDA offline repository directory
+      ansible.builtin.file:
+        path: "{{ gpu_cuda_repo_remote_dir | default('/opt/eva-offline/cuda-toolkit-12-8-repo') }}"
+        state: directory
+        mode: '0755'
+
+    - name: Extract CUDA toolkit offline repository
+      ansible.builtin.unarchive:
+        src: "{{ gpu_cuda_repo_tar_path | default(eva_cache_root ~ '/cuda/cuda-toolkit-12-8-repo.tar.gz') }}"
+        dest: "{{ gpu_cuda_repo_remote_dir | default('/opt/eva-offline/cuda-toolkit-12-8-repo') }}"
+        remote_src: true
+
+    - name: Install CUDA toolkit 12.8 using only verified local metadata
+      ansible.builtin.script:
+        cmd: "install_cuda_offline.sh install-unattended {{ gpu_cuda_repo_remote_dir | default('/opt/eva-offline/cuda-toolkit-12-8-repo') | quote }}"
+        executable: /bin/bash
+      register: gpu_cuda_toolkit_install
 
 - name: Skip CUDA installation when CUDA already exists
   ansible.builtin.debug:
-    msg: "CUDA directories already exist under /usr/local. Skip CUDA toolkit installation."
+    msg: "Verified CUDA 12.8 nvcc already runs. Skip CUDA toolkit installation."
   when:
     - gpu_has_nvidia
     - not ansible_check_mode
-    - gpu_cuda_existing_dirs.rc == 0
+    - gpu_cuda_ready
 
-- name: Check CUDA install directories
-  ansible.builtin.shell: set -o pipefail && ls /usr/local/ | grep cuda
-  args:
-    executable: /bin/bash
-  register: gpu_cuda_dirs
+- name: Verify usable CUDA 12.8 compiler after installation or reuse
+  ansible.builtin.command: /usr/local/cuda-12.8/bin/nvcc --version
+  register: gpu_cuda_verified_compiler
   changed_when: false
+  failed_when: >-
+    gpu_cuda_verified_compiler.rc != 0 or
+    'release 12.8,' not in (gpu_cuda_verified_compiler.stdout | default(''))
   when:
     - gpu_has_nvidia
     - not ansible_check_mode
 
-- name: Show CUDA install directories
+- name: Show verified CUDA compiler version
   ansible.builtin.debug:
-    var: gpu_cuda_dirs.stdout_lines
+    var: gpu_cuda_verified_compiler.stdout_lines
   when:
     - gpu_has_nvidia
     - not ansible_check_mode

@@ -98,13 +98,12 @@
     - airgap_mode | default(false) | bool
 
 - name: Install NVIDIA container toolkit package from offline apt bundle
-  ansible.builtin.shell:
-    cmd: >-
-      dpkg --unpack {{ (gpu_nvidia_ctk_offline_packages.files | map(attribute='path') | sort | list) | join(' ') }}
-      && dpkg --configure $(for package in {{ (gpu_nvidia_ctk_offline_packages.files | map(attribute='path') | sort | list) | join(' ') }}; do dpkg-deb -f "$package" Package; done)
+  ansible.builtin.script:
+    cmd: "install_container_toolkit_offline.sh {{ (eva_cache_root ~ '/nvidia/container-toolkit-debs') | quote }}"
   args:
     executable: /bin/bash
   register: gpu_nvidia_ctk_install
+  changed_when: "'[CHANGED]' in gpu_nvidia_ctk_install.stdout"
   when:
     - gpu_has_nvidia
     - not ansible_check_mode

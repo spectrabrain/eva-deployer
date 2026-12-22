@@ -314,6 +314,32 @@ func TestExecuteStopsBeforeRunningWhenPrerequisiteFails(t *testing.T) {
 	}
 }
 
+func TestExecuteStopsBeforeNextStepWhenLocalHarborUnavailable(t *testing.T) {
+	stateRoot := t.TempDir()
+	record := createOperation(t, stateRoot, createWorkspace(t), createReleaseSource(t, ""), []plan.Step{
+		{Component: "precondition", Playbook: expectedPlaybooks["precondition"]},
+		{Component: "infra", Playbook: expectedPlaybooks["infra"]},
+	})
+	var output bytes.Buffer
+	var seen []string
+	completed, err := Execute(Options{
+		StateRoot: stateRoot, LogRoot: t.TempDir(), RuntimeRoot: createRuntime(t), Stdout: &output, Stderr: &output,
+		BeforeStep: func(_ plan.Document, component string) error {
+			seen = append(seen, component)
+			if component == "infra" {
+				return errors.New("Harbor logger not ready")
+			}
+			return nil
+		},
+	}, record)
+	if err == nil || !strings.Contains(err.Error(), "Harbor logger not ready") || completed.Status != operation.Failed {
+		t.Fatalf("unexpected result: status=%s error=%v", completed.Status, err)
+	}
+	if strings.Join(seen, ",") != "precondition,infra" || strings.Contains(output.String(), expectedPlaybooks["infra"]) {
+		t.Fatal("playbook ran after failed readiness check")
+	}
+}
+
 func TestExecutePassesOnlyStagedAppOverrideVars(t *testing.T) {
 	stateRoot := t.TempDir()
 	workspace := createWorkspace(t)

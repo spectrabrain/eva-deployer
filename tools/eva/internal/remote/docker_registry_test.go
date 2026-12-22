@@ -321,7 +321,7 @@ func TestValidateManagedHarborComposeFile(
 
 func TestLocalHarborRecoversOnlySyslogStartFailures(t *testing.T) {
 	for _, kind := range []string{
-		"logger-running", "logger-stopped", "logger-unready", "logger-start-fails", "dependent-start-fails",
+		"logger-running", "logger-stopped", "ipv6-localhost-failure", "logger-unready", "logger-start-fails", "dependent-start-fails",
 		"remote", "https", "wrong-port", "loopback-binding", "unrelated-image", "intentional-stop",
 		"missing-logger", "different-project", "different-files", "missing-compose", "ambiguous-proxy",
 		"no-compose", "docker-unavailable", "inspect-error", "unexpected-id",
@@ -358,6 +358,9 @@ func TestLocalHarborRecoversOnlySyslogStartFailures(t *testing.T) {
 			other.Image = "example.test/not-harbor:latest"
 			protocol := "http"
 			switch kind {
+			case "ipv6-localhost-failure":
+				proxy.State.Error = strings.ReplaceAll(proxy.State.Error, "127.0.0.1:1514", "[::1]:1514")
+				core.State.Error = proxy.State.Error
 			case "logger-stopped", "logger-start-fails":
 				logger.State.Status, logger.State.Running = "exited", false
 			case "https":
@@ -447,7 +450,7 @@ func TestLocalHarborRecoversOnlySyslogStartFailures(t *testing.T) {
 				},
 			}
 			recovered, err := r.recover(context.Background(), "10.83.33.15:32080", protocol)
-			success := kind == "logger-running" || kind == "logger-stopped"
+			success := kind == "logger-running" || kind == "logger-stopped" || kind == "ipv6-localhost-failure"
 			wantError := map[string]bool{"logger-unready": true, "logger-start-fails": true, "dependent-start-fails": true,
 				"inspect-error": true, "unexpected-id": true,
 				"missing-logger": true, "different-project": true, "different-files": true, "missing-compose": true, "ambiguous-proxy": true, "intentional-stop": true}[kind]
@@ -459,7 +462,7 @@ func TestLocalHarborRecoversOnlySyslogStartFailures(t *testing.T) {
 			}
 			var want []string
 			switch kind {
-			case "logger-running", "dependent-start-fails":
+			case "logger-running", "ipv6-localhost-failure", "dependent-start-fails":
 				want = []string{"logger-ready", "start proxy-id core-id"}
 			case "logger-stopped":
 				want = []string{"start log-id", "logger-ready", "start proxy-id core-id"}

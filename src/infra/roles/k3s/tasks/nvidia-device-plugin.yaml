@@ -54,6 +54,23 @@
     nvidia_device_plugin_offline_dst: /tmp/nvidia-device-plugin.yml
   changed_when: false
 
+- name: Check Local Harbor health before NVIDIA device plugin pulls
+  ansible.builtin.uri:
+    url: "{{ repository_protocol | default('http') }}://{{ repository_registry }}/api/v2.0/health"
+    method: GET
+    return_content: true
+    use_proxy: false
+    timeout: 5
+  register: k3s_local_harbor_health
+  until:
+    - k3s_local_harbor_health.status | default(0) == 200
+    - (k3s_local_harbor_health.json | default({})).get('status', '') == 'healthy'
+  retries: 5
+  delay: 3
+  when:
+    - not ansible_check_mode
+    - repository_mode == 'local_repository'
+
 - name: Copy NVIDIA device plugin manifest from offline bundle
   ansible.builtin.copy:
     src: "{{ nvidia_device_plugin_offline_src }}"

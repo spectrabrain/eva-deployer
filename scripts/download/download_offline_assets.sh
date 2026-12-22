@@ -221,7 +221,7 @@ fetch "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" "$EVA_CACHE_ROO
 fetch "https://download.docker.com/linux/ubuntu/gpg" "$EVA_CACHE_ROOT/docker/docker.gpg"
 fetch "https://nvidia.github.io/libnvidia-container/gpgkey" "$EVA_CACHE_ROOT/nvidia/libnvidia-container.gpgkey"
 fetch "https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list" "$EVA_CACHE_ROOT/nvidia/nvidia-container-toolkit.list"
-fetch "https://developer.download.nvidia.com/compute/cuda/repos/wsl-ubuntu/x86_64/cuda-keyring_1.1-1_all.deb" "$EVA_CACHE_ROOT/cuda/cuda-keyring_1.1-1_all.deb"
+fetch "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb" "$EVA_CACHE_ROOT/cuda/cuda-keyring_1.1-1_all.deb"
 fetch "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4" "$EVA_CACHE_ROOT/helm/get-helm-4"
 chmod +x "$EVA_CACHE_ROOT/helm/get-helm-4"
 
@@ -505,11 +505,15 @@ chmod +x "$EVA_CACHE_ROOT/tools/oras"
 # Optional: build NVIDIA driver offline apt repo
 if [[ "${DOWNLOAD_NVIDIA_DRIVER_REPO:-true}" == "true" ]]; then
   chmod +x "$REPO_ROOT/scripts/download/build_nvidia_driver_repo.sh"
-  "$REPO_ROOT/scripts/download/build_nvidia_driver_repo.sh" "${NVIDIA_DRIVER_PACKAGE:-nvidia-driver-580}"
+  "$REPO_ROOT/scripts/download/build_nvidia_driver_repo.sh" "${NVIDIA_DRIVER_PACKAGE:-nvidia-driver-580-open}"
 fi
 
 # Optional: NVIDIA display mode selector archive download/extract
 prepare_display_mode_selector
+
+# A signing key alone cannot satisfy cuda-toolkit-12-8 on an airgap host.
+# This builder uses private APT state and download-only resolution, never install.
+bash "$REPO_ROOT/scripts/download/build_cuda_toolkit_repo.sh" download
 
 cat > "$EVA_CACHE_ROOT/manifest.txt" <<MANIFEST
 Generated: $(date -Iseconds)

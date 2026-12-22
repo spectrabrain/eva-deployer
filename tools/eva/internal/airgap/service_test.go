@@ -130,7 +130,7 @@ func newServiceTestFixture(t *testing.T) *serviceTestFixture {
 	}
 	f.options = Options{
 		Release: resolved, Output: filepath.Join(t.TempDir(), "bundle.tar.gz"),
-		VLLMProfile: "L40sx1", DriverPackage: "nvidia-driver-580",
+		VLLMProfile: "L40sx1", DriverPackage: "nvidia-driver-580", TargetKernel: "6.17.0-1025-oem",
 		AWSCredential: remote.AWSCredential{
 			AccessKeyID: "AKIA_SERVICE_TEST_DO_NOT_TRANSPORT", SecretAccessKey: "service-test-secret-do-not-transport", Region: "ap-northeast-2",
 		},
@@ -289,8 +289,13 @@ func (f *serviceTestFixture) writeStepAssets(step string, options remote.Process
 			"eva-agent/release/3.2.0/plugins/eva-agent-qdrant/post-renderer.sh",
 			"eva-agent/release/3.2.0/plugins/eva-agent-qdrant/plugin.yaml",
 			"nvidia/nvidia-driver-repo.tar.gz", "nvidia/nvidia-driver-repo.manifest.txt",
+			"cuda/cuda-toolkit-12-8-repo.tar.gz", "cuda/cuda-toolkit-12-8-repo.tar.gz.sha256", "cuda/cuda-toolkit-12-8-repo.manifest.txt",
 		} {
 			write(name, "synthetic offline asset\n")
+		}
+		write("nvidia/nvidia-driver-repo.manifest.txt", "Driver package: "+options.Env["NVIDIA_DRIVER_PACKAGE"]+"\nTarget kernel: "+options.Env["NVIDIA_TARGET_KERNEL"]+"\n")
+		for _, name := range []string{"nvidia/nvidia-driver-repo.tar.gz", "cuda/cuda-toolkit-12-8-repo.tar.gz"} {
+			write(name+".sha256", archiveTestDigest([]byte("synthetic offline asset\n"))+"  "+filepath.Base(name)+"\n")
 		}
 		if options.Env["DISPLAY_MODE_SELECTOR_ZIP_PATH"] != "" {
 			write("display_mode_selector/mode_selector_1.72.0/linux/x64/displaymodeselector", "synthetic display mode selector\n")
@@ -556,7 +561,7 @@ func serviceTestCheckEnvironment(t *testing.T, f *serviceTestFixture, call remot
 		"AWS_SECRET_ACCESS_KEY": f.options.AWSCredential.SecretAccessKey, "AWS_REGION": f.options.AWSCredential.Region, "AWS_DEFAULT_REGION": f.options.AWSCredential.Region,
 		"COMPONENTS": "all", "PULL_PLATFORM": "linux/amd64", "STRICT_MISSING": "true", "DRIVER_REPO_MODE": "full",
 		"EVA_MANAGED_IMAGE_EXPORT": "true", "K3S_PAUSE_IMAGE": "rancher/mirrored-pause:3.6",
-		"NVIDIA_DRIVER_PACKAGE": f.options.DriverPackage, "EVA_AGENT_QDRANT_SNAPSHOT_SOURCE": "harbor",
+		"NVIDIA_DRIVER_PACKAGE": f.options.DriverPackage, "NVIDIA_TARGET_KERNEL": f.options.TargetKernel, "EVA_AGENT_QDRANT_SNAPSHOT_SOURCE": "harbor",
 		"EVA_AGENT_QDRANT_VALUES_FILE": "values-k3s.harbor.yaml", "EVA_AGENT_VLLM_VALUES_FILE": "values-k3s.L40sx1.docker.yaml",
 		"HARBOR_ASSET_DIR": filepath.Join(call.Dir, "cache/harbor"), "HARBOR_INSTALL_ROOT": filepath.Join(call.Dir, "harbor"),
 		"HTTPS_PROXY": "https://proxy.example.test:8443",
@@ -823,6 +828,7 @@ func TestServicePrepareRejectsIncompleteAssets(t *testing.T) {
 		"eva-app/app.tgz", "eva-vision/vision.tgz", "eva-dock/eva-dock-3.4.0.tgz", "eva-agent/release/3.2.0/plugins/eva-agent-qdrant/plugin.yaml",
 		"python-debs/python3-venv.deb", "harbor/harbor-offline-installer-v2.12.2.tgz", "nvidia/nvidia-driver-repo.tar.gz",
 		"nvidia/nvidia-driver-repo.manifest.txt", "eva-iam/iam.tgz", "eva-agent/eva-agent-init-3.2.0.tgz",
+		"cuda/cuda-toolkit-12-8-repo.tar.gz", "cuda/cuda-toolkit-12-8-repo.tar.gz.sha256", "cuda/cuda-toolkit-12-8-repo.manifest.txt",
 		"eva-agent/eva-agent-vllm-3.2.0.tgz", "qdrant/qdrant.tgz", "k3s/k3s-airgap-images-amd64.tar.zst",
 		"models/agent/hf/model.bin", "models/vllm/hf/model.bin", "models/manifest.txt", "qdrant-snapshots/snapshot.bin", "qdrant-snapshots/manifest.txt",
 		"vision-models/manifest.json", "vision-models/model_dir/Owl-v2/weights/model.bin",
@@ -1073,14 +1079,59 @@ func TestServicePrepareRejectsOptionsBeforePreflight(t *testing.T) {
 
 func TestValidateOptionsAcceptsSupportedProfilesAndDrivers(t *testing.T) {
 	for _, profile := range []string{"A6000x1", "L40sx1", "L40sx2", "PRO5000-72GBx2", "PRO5000x3", "PRO6000x1", "PRO6000-MIGx4"} {
-		for _, driver := range []string{"nvidia-driver-580", "nvidia-driver-580-open", "nvidia-driver-535"} {
+		for _, driver := range []string{"nvidia-driver-580", "nvidia-driver-580-open", "nvidia-driver-535", "nvidia-driver-535-open"} {
 			t.Run(profile+"/"+driver, func(t *testing.T) {
-				options := Options{Output: filepath.Join(t.TempDir(), "bundle.tar.gz"), VLLMProfile: profile, DriverPackage: driver}
+				options := Options{Output: filepath.Join(t.TempDir(), "bundle.tar.gz"), VLLMProfile: profile, DriverPackage: driver, TargetKernel: "6.17.0-1025-oem"}
+				if DefaultDriverPackage(profile) == "nvidia-driver-580-open" && driver != "nvidia-driver-580-open" {
+					if err := ValidateOptions(options); err == nil {
+						t.Fatal("unqualified Blackwell driver accepted")
+					}
+					return
+				}
 				if err := ValidateOptions(options); err != nil {
 					t.Fatal(err)
 				}
 			})
 		}
+	}
+}
+
+func TestDriverPreparationRejectsWrongKernelOrManifest(t *testing.T) {
+	f := newServiceTestFixture(t)
+	for _, kernel := range []string{"", "$(uname -r)", "6.17.0-1025-oem;touch /tmp/no", "--help"} {
+		opts := f.options
+		opts.TargetKernel = kernel
+		if ValidateOptions(opts) == nil {
+			t.Fatalf("invalid kernel accepted: %q", kernel)
+		}
+	}
+	if DefaultDriverPackage("PRO5000-72GBx2") != "nvidia-driver-580-open" || DefaultDriverPackage("L40sx1") != "nvidia-driver-580" {
+		t.Fatal("target profile defaults incorrect")
+	}
+	f.afterStep = func(step, cache string) {
+		if step == "scripts/download/download_offline_assets.sh" {
+			archiveTestWriteFile(t, filepath.Join(cache, "nvidia/nvidia-driver-repo.manifest.txt"), []byte("Driver package: nvidia-driver-580\nTarget kernel: 6.8.0-1-generic\n"))
+		}
+	}
+	if _, err := f.service.Prepare(context.Background(), f.options); err == nil || !strings.Contains(err.Error(), "target kernel") {
+		t.Fatalf("wrong kernel Bundle published: %v", err)
+	}
+}
+
+func TestServicePrepareRejectsDamagedGPURepository(t *testing.T) {
+	for _, repository := range []string{"nvidia/nvidia-driver-repo.tar.gz", "cuda/cuda-toolkit-12-8-repo.tar.gz"} {
+		t.Run(repository, func(t *testing.T) {
+			f := newServiceTestFixture(t)
+			f.afterStep = func(step, cache string) {
+				if step == serviceTestSteps[len(serviceTestSteps)-1] {
+					archiveTestWriteFile(t, filepath.Join(cache, repository), []byte("damaged repository"))
+				}
+			}
+			if _, err := f.service.Prepare(context.Background(), f.options); err == nil || !strings.Contains(err.Error(), "repository checksum mismatch") {
+				t.Fatalf("damaged GPU payload accepted: %v", err)
+			}
+			f.assertClean()
+		})
 	}
 }
 

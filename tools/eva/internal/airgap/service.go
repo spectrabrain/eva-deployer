@@ -30,6 +30,7 @@ type Options struct {
 	Output              string
 	VLLMProfile         string
 	DriverPackage       string
+	TargetKernel        string
 	DisplayModeSelector string
 	AWSCredential       remote.AWSCredential
 	Stdout              io.Writer
@@ -64,7 +65,16 @@ func NewService() Service {
 }
 
 var driverPackagePattern = regexp.MustCompile(`^nvidia-driver-[0-9]+(-open)?$`)
+var targetKernelPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+[a-zA-Z0-9.-]*$`)
 var imagePattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$`)
+
+// Select against the target profile, never the preparation host GPU.
+func DefaultDriverPackage(profile string) string {
+	if strings.HasPrefix(profile, "PRO5000") || strings.HasPrefix(profile, "PRO6000") {
+		return "nvidia-driver-580-open"
+	}
+	return "nvidia-driver-580"
+}
 
 func ValidateOptions(options Options) error {
 	if options.Output == "" || !strings.HasSuffix(options.Output, ".tar.gz") {
@@ -77,6 +87,12 @@ func ValidateOptions(options Options) error {
 	}
 	if !driverPackagePattern.MatchString(options.DriverPackage) {
 		return errors.New("--driver-package must be nvidia-driver-NNN or nvidia-driver-NNN-open")
+	}
+	if DefaultDriverPackage(options.VLLMProfile) == "nvidia-driver-580-open" && options.DriverPackage != "nvidia-driver-580-open" {
+		return errors.New("this Release supports Blackwell PRO5000/PRO6000 with nvidia-driver-580-open; other branches require separate qualification")
+	}
+	if !targetKernelPattern.MatchString(options.TargetKernel) {
+		return errors.New("--target-kernel is required: specify the target server's exact uname -r (not the preparation host kernel)")
 	}
 	if _, err := os.Lstat(options.Output); err == nil {
 		return fmt.Errorf("Airgap Bundle output already exists: %s; choose a new path with --output", options.Output)
@@ -238,6 +254,14 @@ func (service Service) Prepare(ctx context.Context, options Options) (string, er
 	if err := service.ValidateAssets(cache); err != nil {
 		return "", fmt.Errorf("validate downloaded assets: %w", err)
 	}
+	if err := validateDriverManifest(cache, options); err != nil {
+		return "", err
+	}
+	for _, repository := range []string{"nvidia/nvidia-driver-repo.tar.gz", "cuda/cuda-toolkit-12-8-repo.tar.gz"} {
+		if err := validateRepositoryChecksum(filepath.Join(cache, repository)); err != nil {
+			return "", err
+		}
+	}
 	if options.DisplayModeSelector != "" {
 		if err := requireNonempty(filepath.Join(cache, "display_mode_selector/mode_selector_1.72.0/linux/x64/displaymodeselector")); err != nil {
 			return "", err
@@ -342,6 +366,7 @@ func preparationEnvironment(work, cache, infra, solution string, rt managedrunti
 		"EVA_INFRA_VERSION_FILE": infra, "EVA_SOLUTION_VERSION_FILE": solution, "EVA_CACHE_ROOT": cache,
 		"EVA_SITE_ID": "airgap-preparation", "HARBOR_ASSET_DIR": filepath.Join(cache, "harbor"), "HARBOR_INSTALL_ROOT": filepath.Join(work, "harbor"),
 		"COMPONENTS": "all", "PULL_PLATFORM": "linux/amd64", "STRICT_MISSING": "true", "DRIVER_REPO_MODE": "full", "NVIDIA_DRIVER_PACKAGE": options.DriverPackage,
+		"NVIDIA_TARGET_KERNEL":     options.TargetKernel,
 		"EVA_MANAGED_IMAGE_EXPORT": "true", "K3S_PAUSE_IMAGE": "rancher/mirrored-pause:3.6",
 		"EVA_ORAS_BINARY":                  oras,
 		"EVA_AGENT_QDRANT_SNAPSHOT_SOURCE": "harbor", "EVA_AGENT_QDRANT_VALUES_FILE": "values-k3s.harbor.yaml", "EVA_AGENT_VLLM_VALUES_FILE": vllm,
@@ -480,7 +505,7 @@ func validateAssetsWith(cache string, validateVision func(string) error) error {
 			return fmt.Errorf("%simages: %w", prefix, err)
 		}
 	}
-	for _, pattern := range []string{"python-debs/*.deb", "harbor/harbor-offline-installer-*.tgz", "nvidia/nvidia-driver-repo.tar.gz", "nvidia/nvidia-driver-repo.manifest.txt", "eva-iam/*.tgz", "eva-agent/eva-agent-init-*.tgz", "eva-agent/eva-agent-vllm-*.tgz", "qdrant/*.tgz", "k3s/k3s-airgap-images-amd64.tar.zst"} {
+	for _, pattern := range []string{"python-debs/*.deb", "harbor/harbor-offline-installer-*.tgz", "nvidia/nvidia-driver-repo.tar.gz", "nvidia/nvidia-driver-repo.manifest.txt", "cuda/cuda-toolkit-12-8-repo.tar.gz", "cuda/cuda-toolkit-12-8-repo.tar.gz.sha256", "cuda/cuda-toolkit-12-8-repo.manifest.txt", "eva-iam/*.tgz", "eva-agent/eva-agent-init-*.tgz", "eva-agent/eva-agent-vllm-*.tgz", "qdrant/*.tgz", "k3s/k3s-airgap-images-amd64.tar.zst"} {
 		matches, err := filepath.Glob(filepath.Join(cache, pattern))
 		if err != nil || len(matches) == 0 {
 			return fmt.Errorf("required offline asset is missing: %s", pattern)
@@ -540,8 +565,46 @@ func transportImageList(cache string) ([]string, error) {
 	return images, nil
 }
 
+func validateDriverManifest(cache string, options Options) error {
+	contents, err := os.ReadFile(filepath.Join(cache, "nvidia/nvidia-driver-repo.manifest.txt"))
+	if err != nil {
+		return err
+	}
+	lines := "\n" + string(contents) + "\n"
+	for _, expected := range []string{"Driver package: " + options.DriverPackage, "Target kernel: " + options.TargetKernel} {
+		if !strings.Contains(lines, "\n"+expected+"\n") {
+			return errors.New("driver repository does not match the selected package/target kernel; rebuild before publishing Bundle")
+		}
+	}
+	return nil
+}
+
+func validateRepositoryChecksum(path string) error {
+	contents, err := os.ReadFile(path + ".sha256")
+	if err != nil {
+		return fmt.Errorf("read GPU repository checksum: %w", err)
+	}
+	fields := strings.Fields(string(contents))
+	if len(fields) != 2 || fields[1] != filepath.Base(path) || len(fields[0]) != 64 {
+		return fmt.Errorf("invalid GPU repository checksum: %s", filepath.Base(path))
+	}
+	file, err := openArchiveSource(path, nil)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return err
+	}
+	if hex.EncodeToString(hash.Sum(nil)) != fields[0] {
+		return fmt.Errorf("GPU repository checksum mismatch: %s; rebuild before publishing Bundle", filepath.Base(path))
+	}
+	return nil
+}
+
 func writePreparationReport(cache string, options Options, infra, solution string) error {
-	report := map[string]string{"schema_version": "v1", "release": options.Release.Metadata.Version, "platform": "ubuntu24.04/amd64", "vllm_profile": options.VLLMProfile, "driver_package": options.DriverPackage, "qdrant_snapshot_source": "harbor"}
+	report := map[string]string{"schema_version": "v1", "release": options.Release.Metadata.Version, "platform": "ubuntu24.04/amd64", "vllm_profile": options.VLLMProfile, "driver_package": options.DriverPackage, "target_kernel": options.TargetKernel, "qdrant_snapshot_source": "harbor"}
 	for key, file := range map[string]string{"infra_catalog_sha256": infra, "solution_catalog_sha256": solution, "source_release_sha256": options.Release.MetadataPath} {
 		contents, err := os.ReadFile(file)
 		if err != nil {

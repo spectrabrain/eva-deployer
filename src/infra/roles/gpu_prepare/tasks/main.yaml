@@ -46,11 +46,24 @@
   failed_when: false
   when: gpu_has_nvidia | bool
 
+- name: Respect driver preservation when the existing driver is unavailable
+  ansible.builtin.assert:
+    that:
+      - not (gpu_skip_driver_update | default(false) | bool)
+    fail_msg: >-
+      nvidia-smi failed while gpu_skip_driver_update=true. The existing driver
+      was not changed. Check the loaded/disk module and userspace versions
+      before retrying GPU preparation; a driver reinstall is not automatic recovery.
+  when:
+    - gpu_has_nvidia | bool
+    - eva_gpu_driver_check.rc != 0
+
 - name: Prepare missing NVIDIA driver
   ansible.builtin.import_tasks: "{{ eva_infra_root }}/roles/gpu/tasks/driver.yaml"
   when:
     - gpu_has_nvidia | bool
     - eva_gpu_driver_check.rc != 0
+    - not (gpu_skip_driver_update | default(false) | bool)
 
 - name: Prepare GPU layout on NVIDIA hosts
   ansible.builtin.include_tasks: prepare.yaml

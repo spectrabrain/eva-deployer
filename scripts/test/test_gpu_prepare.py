@@ -1,11 +1,18 @@
-"""GPU preparation contract tests; no hardware/system commands are executed."""
+"""GPU preparation contract tests; no real GPU or package mutations occur."""
 import importlib.util
 import json
+import os
 import pathlib
+import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
+import yaml
+
+sys.dont_write_bytecode = True
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("gpu_prepare", ROOT / "src/infra/roles/gpu_prepare/files/prepare_gpu.py")
 gpu = importlib.util.module_from_spec(SPEC)
@@ -222,6 +229,179 @@ class GPUPreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(gpu.PreparationError, "UUID changed"):
             self.apply(device, expected_uuid="GPU-old")
         self.assertEqual(device.mutations, [])
+
+
+class AirgapGPUInstallationTests(unittest.TestCase):
+    """Run production Ansible gates; replace all system mutations with fixtures."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not shutil.which("ansible-playbook"):
+            raise unittest.SkipTest("Ansible is required")
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="eva-gpu-install-")
+        self.addCleanup(temporary.cleanup)
+        self.work = pathlib.Path(temporary.name)
+        self.calls = self.work / "calls"
+        self.state = self.work / "nvcc-version"
+        self.fixture = self.work / "fixture"
+        self.fixture.write_text(f'''#!{sys.executable}
+import pathlib, sys
+root = pathlib.Path({str(self.work)!r})
+action = sys.argv[1]
+if action == "smi":
+    print("NVIDIA Open 580.178.04; kernel 6.17.0-1033-oem; CUDA Version: 13.0")
+elif action == "smi-failed":
+    raise SystemExit(1)
+elif action == "nvcc":
+    state = root / "nvcc-version"
+    if not state.exists():
+        raise SystemExit(2)
+    print("Cuda compilation tools, release " + state.read_text() + ", Vfixture")
+elif action == "install":
+    with (root / "calls").open("a") as stream:
+        stream.write("cuda-install\\n")
+    if not (root / "broken-install").exists():
+        (root / "nvcc-version").write_text("12.8")
+elif action == "directories":
+    # Even a stale directory must not count as a usable compiler.
+    print("cuda-12.8")
+else:
+    raise SystemExit("UNEXPECTED_FIXTURE_ACTION: " + action)
+''')
+        self.fixture.chmod(0o755)
+        self.variables = {
+            "gpu_has_nvidia": True, "airgap_mode": True,
+            "eva_cache_root": str(self.work / "cache"),
+        }
+
+    def execute(self, tasks, success=True, check_mode=False):
+        playbook = self.work / "playbook.yaml"
+        playbook.write_text(yaml.safe_dump([{
+            "hosts": "localhost", "connection": "local", "gather_facts": False,
+            "become": False, "vars": dict(self.variables, ansible_python_interpreter=sys.executable),
+            "tasks": tasks,
+        }]))
+        command = ["ansible-playbook", "-i", "localhost,", str(playbook)]
+        if check_mode:
+            command.append("--check")
+        result = subprocess.run(
+            command,
+            env=dict(os.environ, ANSIBLE_CONFIG=str(ROOT / "ansible.cfg"),
+                     ANSIBLE_NOCOLOR="1", ANSIBLE_LOG_PATH=os.devnull),
+            text=True, capture_output=True, timeout=90,
+        )
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode == 0, success, output)
+        return output
+
+    def driver_tasks(self):
+        tasks = yaml.safe_load((ROOT / "src/infra/roles/gpu/tasks/driver.yaml").read_text())
+        for task in tasks:
+            if task.get("ansible.builtin.command") == "nvidia-smi":
+                task["ansible.builtin.command"] = f"{self.fixture} smi"
+            elif "ansible.builtin.shell" in task:
+                task["ansible.builtin.shell"] = "printf ''"
+            elif "ansible.builtin.debug" not in task:
+                # Fail closed if healthy-driver handling ever reaches an install,
+                # archive read, apt hold, file mutation, or driver parameter setup.
+                for key in list(task):
+                    if key.startswith("ansible.builtin."):
+                        del task[key]
+                task.pop("loop", None)
+                task.pop("changed_when", None)
+                task["ansible.builtin.fail"] = {"msg": "UNEXPECTED_DRIVER_MUTATION"}
+        return tasks
+
+    def cuda_tasks(self):
+        source = (ROOT / "src/infra/roles/gpu/tasks/cuda.yaml").read_text()
+        source = source.replace("/opt/eva-offline/", str(self.work) + "/")
+        tasks = yaml.safe_load(source)
+
+        def sandbox(items):
+            for task in items:
+                if "block" in task:
+                    sandbox(task["block"])
+                    continue
+                if task.get("ansible.builtin.command") == "/usr/local/cuda-12.8/bin/nvcc --version":
+                    task["ansible.builtin.command"] = f"{self.fixture} nvcc"
+                elif "ansible.builtin.shell" in task:
+                    task["ansible.builtin.shell"] = f"{self.fixture} directories"
+                elif "ansible.builtin.unarchive" in task:
+                    del task["ansible.builtin.unarchive"]
+                    task["ansible.builtin.debug"] = {"msg": "fixture archive extracted"}
+                elif "ansible.builtin.script" in task:
+                    self.assertIn("install-unattended", task.pop("ansible.builtin.script")["cmd"])
+                    task["ansible.builtin.command"] = f"{self.fixture} install"
+                elif any(key in task for key in ("ansible.builtin.apt", "ansible.builtin.get_url")):
+                    task.pop("ansible.builtin.apt", None)
+                    task.pop("ansible.builtin.get_url", None)
+                    task["ansible.builtin.fail"] = {"msg": "UNEXPECTED_ONLINE_PACKAGE_ACCESS"}
+                else:
+                    self.assertTrue(any(key in task for key in (
+                        "ansible.builtin.stat", "ansible.builtin.file", "ansible.builtin.assert",
+                        "ansible.builtin.debug", "ansible.builtin.set_fact")), task)
+        sandbox(tasks)
+        return tasks
+
+    def test_healthy_driver_automatically_keeps_different_bundle_kernel_and_installs_cuda(self):
+        archive = self.work / "cache/cuda/cuda-toolkit-12-8-repo.tar.gz"
+        archive.parent.mkdir(parents=True)
+        archive.write_text("fixture repository; no driver repository exists")
+        # No gpu_skip_driver_update, driver package, kernel, or CUDA override.
+        tasks = self.driver_tasks() + self.cuda_tasks()
+        self.execute(tasks)
+        self.assertEqual(self.state.read_text(), "12.8")
+        self.assertEqual(self.calls.read_text(), "cuda-install\n")
+        self.execute(tasks)
+        self.assertEqual(self.calls.read_text(), "cuda-install\n")
+
+    def test_existing_cuda_needs_no_repository_or_reinstall(self):
+        self.state.write_text("12.8")
+        self.execute(self.cuda_tasks())
+        self.assertFalse(self.calls.exists())
+
+    def test_no_gpu_needs_no_driver_or_cuda_repository(self):
+        self.variables["gpu_has_nvidia"] = False
+        self.execute(self.driver_tasks() + self.cuda_tasks())
+        self.assertFalse(self.state.exists())
+        self.assertFalse(self.calls.exists())
+
+    def test_check_mode_does_not_probe_or_install_cuda(self):
+        self.execute(self.driver_tasks() + self.cuda_tasks(), check_mode=True)
+        self.assertFalse(self.state.exists())
+        self.assertFalse(self.calls.exists())
+
+    def test_wrong_version_nvcc_does_not_count_as_cuda_12_8(self):
+        self.state.write_text("13.0")
+        output = self.execute(self.cuda_tasks(), success=False)
+        self.assertIn("CUDA offline repository is missing", output)
+        self.assertFalse(self.calls.exists())
+
+    def test_installer_success_without_usable_nvcc_is_not_accepted(self):
+        archive = self.work / "cache/cuda/cuda-toolkit-12-8-repo.tar.gz"
+        archive.parent.mkdir(parents=True)
+        archive.write_text("fixture repository")
+        (self.work / "broken-install").touch()
+        self.execute(self.cuda_tasks(), success=False)
+        self.assertEqual(self.calls.read_text(), "cuda-install\n")
+
+    def test_preflight_honors_explicit_driver_preservation(self):
+        self.variables["gpu_skip_driver_update"] = True
+        tasks = yaml.safe_load((ROOT / "src/infra/roles/gpu_prepare/tasks/main.yaml").read_text())
+        start = next(i for i, t in enumerate(tasks) if t.get("name") == "Check target driver availability")
+        end = next(i for i, t in enumerate(tasks) if t.get("name") == "Prepare GPU layout on NVIDIA hosts")
+        tasks = tasks[start:end]
+        for task in tasks:
+            if task.get("ansible.builtin.command") == "nvidia-smi":
+                task["ansible.builtin.command"] = f"{self.fixture} smi-failed"
+            elif "ansible.builtin.import_tasks" in task:
+                del task["ansible.builtin.import_tasks"]
+                task["ansible.builtin.fail"] = {"msg": "UNEXPECTED_DRIVER_MUTATION"}
+        output = self.execute(tasks, success=False)
+        self.assertNotIn("UNEXPECTED_DRIVER_MUTATION", output)
+        self.assertIn("gpu_skip_driver_update", output)
 
 
 class K3sPreparationTests(unittest.TestCase):

@@ -47,9 +47,12 @@ type Options struct {
 	// before any remaining installation step. It is used for interactive
 	// preflight actions which must not run before target state is collected.
 	AfterPrecondition func(plan.Document, string) error
-	Stdout            io.Writer
-	Stderr            io.Writer
-	Now               func() time.Time
+	// Checked before each component so reboots and Docker transport changes
+	// cannot silently leave Local image supply unavailable for the next step.
+	BeforeStep func(plan.Document, string) error
+	Stdout     io.Writer
+	Stderr     io.Writer
+	Now        func() time.Time
 }
 
 // RunPrecondition executes only the target precondition playbook. It does not
@@ -188,6 +191,11 @@ func Execute(options Options, record operation.Record) (operation.Record, error)
 		default:
 		}
 		stepStartedAt := options.Now().UTC()
+		if options.BeforeStep != nil {
+			if err := options.BeforeStep(document, step.Component); err != nil {
+				return finish(options, record, result, operation.Failed, fmt.Errorf("before component %q: %w", step.Component, err))
+			}
+		}
 		args := ansibleArgs(inventory, filepath.Join(releaseRoot, step.Playbook), document.AnsibleExtraVars, overrideVars[step.Component])
 		if step.Component == "app" && handoffVars != "" {
 			args = append(args, "-e", handoffVars)

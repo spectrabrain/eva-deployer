@@ -643,6 +643,40 @@ class Transition:
         write_json(directory / "copy-complete.json", {"source": source, "destination": target,
                                                       "verified": True, "source_retained": True})
 
+    def uninitialized_internal_database(self, current_app, desired, live, target):
+        """An existing Deployment is not evidence that App ever initialized MySQL.
+
+        Leave initialization to App on retry. Do not copy/create/drop a DB or
+        synthesize an identity. Any prior data/identity/recovery evidence still
+        requires the existing preservation path or manual recovery.
+        """
+        require(not self.explicit_source and live == target,
+            "Selected existing DB is missing/empty during a DB-name migration or explicit recovery; review the source DB.")
+        for path in [*reversed(self.backup_root.parents), self.backup_root]:
+            require(not path.is_symlink(), "Backup path contains a symlink.")
+        require(not self.backup_root.exists()
+            or (self.backup_root.is_dir() and not any(self.backup_root.iterdir())),
+            "DB is missing/empty but prior DB backup/recovery evidence exists; restore or review it before retry.")
+        # This is the verified, dedicated internal MySQL with root access.
+        # Looking only at the selected DB would miss a legacy/custom database,
+        # partial schema, views, or stored routines/events left by an old install.
+        system = "('mysql','information_schema','performance_schema','sys')"
+        objects = (
+            "SELECT (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA NOT IN " + system + ")"
+            "+(SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA NOT IN " + system + ")"
+            "+(SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA NOT IN " + system + ");"
+        )
+        require(self.sql(objects) == "0",
+            "DB is missing/empty but internal MySQL contains existing schema objects; review existing data before retry.")
+        self.require_quiescent_databases(live, target)
+        evidence = self.cached_license(current_app, desired)
+        require(evidence.get("status") == "absent",
+            "DB is missing/empty but an existing license identity is present or unknown; restore/review the DB before retry.")
+        # License inspection may take time. Recheck before permitting App startup.
+        self.require_quiescent_databases(live, target)
+        require(self.sql(objects) == "0", "Internal DB changed during first-install validation; retry after stopping other writers.")
+        return {"changed": False, "status": "new-install-uninitialized-internal-database", "copied": False}
+
     def run(self):
         self.identity_updated = False
         self.directory = None
@@ -727,7 +761,8 @@ class Transition:
         elif not self.explicit_source and target != "eva" and self.tables("eva"):
             if not self.tables(target):
                 source = "eva"
-        require(bool(self.tables(source)), "Selected existing DB is missing/empty; refusing a silent fresh identity.")
+        if not self.tables(source):
+            return self.uninitialized_internal_database(current_app, desired, live, target)
         self.eva_id(source)
         self.require_quiescent_databases(source, target)
         self.backup_root = private_dir(self.backup_root)

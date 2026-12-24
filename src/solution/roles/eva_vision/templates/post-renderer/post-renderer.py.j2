@@ -10,11 +10,14 @@ except ImportError as error:
 EXPECTED_COMMAND = [
     "/bin/bash",
     "-lc",
-    "if [ -f /app/scripts/warmup.py ]; then mv /app/scripts/warmup.py /app/scripts/warmup.py.disabled || exit 1; fi; "
     {% if eva_vision_chart_version | default('3.2.0') is version('3.3.0', '>=') %}
-    'exec /app/scripts/docker-entrypoint.sh "$@"',
+    "runtime_dir=/app/scripts; "
+    "if [ -x /app/scripts/runtime/docker-entrypoint.sh ]; then runtime_dir=/app/scripts/runtime; fi; "
+    'if [ -f "$runtime_dir/warmup.py" ]; then mv "$runtime_dir/warmup.py" "$runtime_dir/warmup.py.disabled" || exit 1; fi; '
+    'exec "$runtime_dir/docker-entrypoint.sh" "$@"',
     "eva-vision-entrypoint",
     {% else %}
+    "if [ -f /app/scripts/warmup.py ]; then mv /app/scripts/warmup.py /app/scripts/warmup.py.disabled || exit 1; fi; "
     'exec uv run ./run.sh serve "$@"',
     "eva-vision-serve",
     {% endif %}

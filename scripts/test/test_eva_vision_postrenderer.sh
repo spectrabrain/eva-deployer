@@ -9,7 +9,10 @@ from __future__ import annotations
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
+import shlex
+import subprocess
 import sys
+import tempfile
 
 import yaml
 from jinja2 import Environment
@@ -33,8 +36,10 @@ reconcile_path = (
 expected_command = [
     "/bin/bash",
     "-lc",
-    "if [ -f /app/scripts/warmup.py ]; then mv /app/scripts/warmup.py /app/scripts/warmup.py.disabled || exit 1; fi; "
-    'exec /app/scripts/docker-entrypoint.sh "$@"',
+    "runtime_dir=/app/scripts; "
+    "if [ -x /app/scripts/runtime/docker-entrypoint.sh ]; then runtime_dir=/app/scripts/runtime; fi; "
+    'if [ -f "$runtime_dir/warmup.py" ]; then mv "$runtime_dir/warmup.py" "$runtime_dir/warmup.py.disabled" || exit 1; fi; '
+    'exec "$runtime_dir/docker-entrypoint.sh" "$@"',
     "eva-vision-entrypoint",
 ]
 
@@ -175,6 +180,54 @@ task_by_name = {
     for task in main_tasks
     if isinstance(task, dict) and task.get("name")
 }
+
+# Exercise the role's actual default and feed it into the renderer. Modern
+# images must retain ENTRYPOINT/CMD and required warmup without site overrides.
+default_expression = task_by_name["Resolve derived EVA Vision install paths"][
+    "ansible.builtin.set_fact"
+]["eva_vision_skip_startup_warmup"]
+default_environment = Environment()
+default_environment.tests["version"] = version_compare
+for version, expected_skip in (("3.2.0", True), ("3.3.0", True),
+                               ("3.4.0", False), ("3.4.1", False)):
+    for override in (None, True, False):
+        variables = {"eva_vision_chart_version": version}
+        if override is not None:
+            variables["eva_vision_skip_startup_warmup"] = override
+        skip = default_environment.from_string(default_expression).render(**variables)
+        expected = expected_skip if override is None else override
+        assert skip == str(expected), (version, override, skip)
+        original = deployment()
+        original_container = original["spec"]["template"]["spec"]["containers"][0]
+        result = assert_success(render_postrenderer(skip == "True", version), manifest(original))
+        result_container = result[0]["spec"]["template"]["spec"]["containers"][0]
+        if not expected:
+            assert result_container == original_container, (version, override, result_container)
+        else:
+            assert "command" in result_container and "args" in result_container
+
+# Execute the generated wrapper against both image layouts, including an image
+# tag/layout newer than its chart. Stub the entrypoint; never fetch or serve.
+for layout in ("scripts", "scripts/runtime"):
+    with tempfile.TemporaryDirectory(prefix="eva-vision-entrypoint-") as temporary:
+        app = Path(temporary) / "app"
+        runtime = app / layout
+        runtime.mkdir(parents=True)
+        entrypoint = runtime / "docker-entrypoint.sh"
+        entrypoint.write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
+        entrypoint.chmod(0o755)
+        warmup = runtime / "warmup.py"
+        warmup.touch()
+        rendered = assert_success(render_postrenderer(True, "3.4.0"), manifest(deployment()))
+        generated_command = rendered[0]["spec"]["template"]["spec"]["containers"][0]["command"]
+        command = [argument.replace("/app", shlex.quote(str(app))) for argument in generated_command]
+        arguments = ["--log-profile", "prod", "--foreground", "argument with spaces"]
+        result = subprocess.run(command + arguments, check=True, text=True, capture_output=True)
+        assert result.stdout.splitlines() == arguments
+        assert not warmup.exists() and warmup.with_suffix(".py.disabled").exists()
+        # Repeated startup must still work after warmup has been renamed.
+        subprocess.run(command + arguments, check=True, text=True, capture_output=True)
+
 plugin_tasks = (
     "Ensure EVA Vision Helm post-renderer plugin directory exists",
     "Render EVA Vision Helm post-renderer plugin metadata",

@@ -22,13 +22,9 @@ if [[ ${#debs[@]} -eq 0 ]]; then
   exit 1
 fi
 
-echo "[info] installing python venv prerequisites from ${DEB_DIR}"
-sudo dpkg -i "${debs[@]}" || true
-
-if ! python3 -c "import ensurepip, venv" >/dev/null 2>&1; then
-  echo "[info] first pass unresolved deps, retrying dpkg once more"
-  sudo dpkg -i "${debs[@]}" || true
-fi
+echo "[info] planning python venv prerequisites from ${DEB_DIR}"
+sudo bash "$REPO_ROOT/src/infra/roles/base/files/install_offline_packages.sh" install "$DEB_DIR" \
+  python3-venv python3.12-venv python3-pip-whl python3-setuptools-whl
 
 if python3 -c "import ensurepip, venv" >/dev/null 2>&1; then
   echo "[done] python3 venv/ensurepip is ready"

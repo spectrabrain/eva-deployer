@@ -27,6 +27,12 @@
     n8n_service_type: "{{ n8n_service_type | default('NodePort') }}"
     n8n_service_port: "{{ n8n_service_port | default(5678) | int }}"
     n8n_node_port: "{{ n8n_node_port | default(30678) | int }}"
+    n8n_traefik_enabled: "{{ n8n_traefik_enabled | default(false) | bool }}"
+    n8n_traefik_port: "{{ n8n_traefik_port | default(32010) | int }}"
+    n8n_traefik_entrypoint: "{{ n8n_traefik_entrypoint | default('') }}"
+    n8n_traefik_tls_secret: "{{ n8n_traefik_tls_secret | default('') }}"
+    n8n_path: "{{ n8n_path | default('/n8n/') }}"
+    n8n_proxy_hops: "{{ n8n_proxy_hops | default(1) | int }}"
     n8n_storage_size: "{{ n8n_storage_size | default('20Gi') }}"
     n8n_storage_class_name: "{{ n8n_storage_class_name | default('local-path') }}"
     n8n_timezone: "{{ n8n_timezone | default('Asia/Seoul') }}"
@@ -45,8 +51,28 @@
 
 - name: Resolve n8n external base URL
   ansible.builtin.set_fact:
-    n8n_external_base_url: "{{ n8n_protocol }}://{{ n8n_public_host }}:{{ n8n_node_port }}"
+    n8n_external_port: "{{ n8n_traefik_port if n8n_traefik_enabled else n8n_node_port }}"
+    n8n_external_base_url: >-
+      {{ n8n_protocol }}://{{ n8n_public_host }}:{{ n8n_traefik_port if n8n_traefik_enabled else n8n_node_port }}{{ (n8n_path | regex_replace('/+$', '')) if n8n_traefik_enabled else '' }}
+    n8n_api_base_url: >-
+      {{ n8n_protocol }}://{{ n8n_api_host }}:{{ n8n_traefik_port if n8n_traefik_enabled else n8n_node_port }}{{ (n8n_path | regex_replace('/+$', '')) if n8n_traefik_enabled else '' }}
   changed_when: false
+
+- name: Validate optional n8n proxy configuration
+  ansible.builtin.assert:
+    that:
+      - n8n_protocol in ['http', 'https']
+      - n8n_traefik_port | int >= 1
+      - n8n_traefik_port | int <= 65535
+      - n8n_path is match('^(/[A-Za-z0-9_-]+)+/$')
+      - n8n_proxy_hops | int >= 1
+      - n8n_protocol != 'https' or n8n_traefik_tls_secret | length > 0
+    fail_msg: >-
+      n8n Traefik requires a valid public port, a slash-terminated subpath (for example /n8n/),
+      at least one trusted proxy hop, and an existing namespace TLS Secret for HTTPS.
+  when:
+    - n8n_enabled
+    - n8n_traefik_enabled
 
 - name: Validate n8n owner password policy
   ansible.builtin.assert:
@@ -142,6 +168,12 @@
     - repository_mode in ['remote_repository', 'local_repository']
     - not ansible_check_mode
 
+- name: Prepare optional n8n proxy
+  ansible.builtin.include_tasks: proxy.yaml
+  when:
+    - n8n_enabled
+    - not ansible_check_mode
+
 - name: Render n8n k3s manifest
   ansible.builtin.copy:
     dest: /tmp/n8n-k3s.yaml
@@ -216,9 +248,15 @@
                   - name: N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS
                     value: "true"
                   - name: N8N_EDITOR_BASE_URL
-                    value: "{{ n8n_protocol }}://{{ n8n_public_host }}:{{ n8n_node_port }}"
+                    value: "{{ n8n_external_base_url }}{{ '/' if n8n_traefik_enabled else '' }}"
                   - name: WEBHOOK_URL
                     value: "{{ n8n_external_base_url }}/"
+      {% if n8n_traefik_enabled %}
+                  - name: N8N_PATH
+                    value: "{{ n8n_path }}"
+                  - name: N8N_PROXY_HOPS
+                    value: "{{ n8n_proxy_hops }}"
+      {% endif %}
                 volumeMounts:
                   - name: n8n-data
                     mountPath: /home/node/.n8n
@@ -243,7 +281,76 @@
       {% if n8n_service_type == 'NodePort' %}
             nodePort: {{ n8n_node_port }}
       {% endif %}
+      {% if n8n_traefik_enabled %}
+      ---
+      apiVersion: traefik.io/v1alpha1
+      kind: Middleware
+      metadata:
+        name: {{ n8n_app_name }}-eva-slash
+        namespace: {{ n8n_namespace }}
+        labels:
+          app.kubernetes.io/managed-by: eva-deployer
+      spec:
+        redirectRegex:
+          regex: '^https?://[^/]+{{ n8n_path | regex_replace('/+$', '') }}$'
+          replacement: '{{ n8n_external_base_url }}/'
+          permanent: false
+      ---
+      apiVersion: traefik.io/v1alpha1
+      kind: Middleware
+      metadata:
+        name: {{ n8n_app_name }}-eva-strip
+        namespace: {{ n8n_namespace }}
+        labels:
+          app.kubernetes.io/managed-by: eva-deployer
+      spec:
+        stripPrefix:
+          prefixes:
+            - {{ n8n_path | regex_replace('/+$', '') }}
+      ---
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: {{ n8n_app_name }}-eva-proxy
+        namespace: {{ n8n_namespace }}
+        labels:
+          app.kubernetes.io/managed-by: eva-deployer
+        annotations:
+          traefik.ingress.kubernetes.io/router.entrypoints: "{{ n8n_traefik_entrypoint }}"
+          traefik.ingress.kubernetes.io/router.priority: "1000"
+          traefik.ingress.kubernetes.io/router.middlewares: "{{ n8n_namespace }}-{{ n8n_app_name }}-eva-slash@kubernetescrd,{{ n8n_namespace }}-{{ n8n_app_name }}-eva-strip@kubernetescrd"
+      {% if n8n_protocol == 'https' %}
+          traefik.ingress.kubernetes.io/router.tls: "true"
+      {% endif %}
+      spec:
+        ingressClassName: traefik
+      {% if n8n_protocol == 'https' %}
+        tls:
+          - secretName: {{ n8n_traefik_tls_secret }}
+      {% endif %}
+        rules:
+          - http:
+              paths:
+                - path: {{ n8n_path | regex_replace('/+$', '') }}
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: {{ n8n_app_name }}
+                      port:
+                        number: {{ n8n_service_port }}
+      {% endif %}
   when: n8n_enabled
+
+- name: Validate optional n8n proxy manifest against the cluster
+  ansible.builtin.command:
+    cmd: kubectl apply --dry-run=server -f /tmp/n8n-k3s.yaml
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+  when:
+    - n8n_enabled
+    - n8n_traefik_enabled
+    - not ansible_check_mode
 
 - name: Apply n8n k3s manifest
   ansible.builtin.command:
@@ -270,7 +377,7 @@
 - name: Wait for n8n API endpoint to become reachable
   ansible.builtin.wait_for:
     host: "{{ n8n_api_host }}"
-    port: "{{ n8n_node_port }}"
+    port: "{{ n8n_external_port }}"
     timeout: 120
     connect_timeout: 5
     state: started
@@ -283,7 +390,7 @@
 
 - name: Wait for n8n REST API initialization
   ansible.builtin.uri:
-    url: "{{ n8n_protocol }}://{{ n8n_api_host }}:{{ n8n_node_port }}/rest/settings"
+    url: "{{ n8n_api_base_url }}/rest/settings"
     method: GET
     return_content: true
     status_code: [200, 404, 503]
@@ -316,7 +423,7 @@
 
 - name: Set up initial n8n owner
   ansible.builtin.uri:
-    url: "{{ n8n_protocol }}://{{ n8n_api_host }}:{{ n8n_node_port }}/rest/owner/setup"
+    url: "{{ n8n_api_base_url }}/rest/owner/setup"
     method: POST
     body_format: json
     body:
@@ -339,7 +446,7 @@
 
 - name: Login to n8n REST API
   ansible.builtin.uri:
-    url: "{{ n8n_protocol }}://{{ n8n_api_host }}:{{ n8n_node_port }}/rest/login"
+    url: "{{ n8n_api_base_url }}/rest/login"
     method: POST
     body_format: json
     body:
@@ -372,7 +479,7 @@
 
 - name: Get existing workflows from n8n
   ansible.builtin.uri:
-    url: "{{ n8n_protocol }}://{{ n8n_api_host }}:{{ n8n_node_port }}/rest/workflows"
+    url: "{{ n8n_api_base_url }}/rest/workflows"
     method: GET
     headers:
       Cookie: "{{ n8n_api_login.cookies_string }}"
@@ -428,7 +535,7 @@
 
 - name: Create EVA Alert workflow if absent
   ansible.builtin.uri:
-    url: "{{ n8n_protocol }}://{{ n8n_api_host }}:{{ n8n_node_port }}/rest/workflows"
+    url: "{{ n8n_api_base_url }}/rest/workflows"
     method: POST
     headers:
       Cookie: "{{ n8n_api_login.cookies_string }}"
@@ -495,7 +602,7 @@
 
 - name: Activate EVA Alert workflow
   ansible.builtin.uri:
-    url: "{{ n8n_protocol }}://{{ n8n_api_host }}:{{ n8n_node_port }}/rest/workflows/{{ n8n_target_workflow_id }}/activate"
+    url: "{{ n8n_api_base_url }}/rest/workflows/{{ n8n_target_workflow_id }}/activate"
     method: POST
     headers:
       Cookie: "{{ n8n_api_login.cookies_string }}"
@@ -522,7 +629,7 @@
       - "n8n namespace/service: {{ n8n_namespace }}/{{ n8n_app_name }}"
       - "Service type: {{ n8n_service_type }}"
       - "Cluster access: kubectl -n {{ n8n_namespace }} port-forward svc/{{ n8n_app_name }} 5678:{{ n8n_service_port }}"
-      - "External access: {{ n8n_external_base_url }} (NodePort)"
+      - "External access: {{ n8n_external_base_url }} ({{ 'Traefik' if n8n_traefik_enabled else 'NodePort' }})"
       - "Webhook URL base: {{ n8n_external_base_url }}/"
       - "Default EVA Alert webhook: {{ n8n_external_base_url }}{{ n8n_webhook_path }}"
       - "Workflow name: {{ n8n_workflow_name }}"

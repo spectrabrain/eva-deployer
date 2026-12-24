@@ -99,6 +99,7 @@ class FakeTransition(MODULE.Transition):
         self.config_engine = "InnoDB"
         self.config_triggers = "0"
         self.config_references = "0"
+        self.user_schema_objects = None
 
     def cached_license(self, current_app, desired):
         return copy.deepcopy(self.license)
@@ -115,6 +116,11 @@ class FakeTransition(MODULE.Transition):
 
     def sql(self, statement):
         self.calls.append(statement)
+        if "TABLE_SCHEMA NOT IN" in statement:
+            if self.user_schema_objects is not None:
+                return self.user_schema_objects
+            return str(sum(len(data.get("tables", {})) for name, data in self.databases.items()
+                           if name not in {"mysql", "information_schema", "performance_schema", "sys"}))
         if statement.startswith("START TRANSACTION; UPDATE"):
             db = statement.split("UPDATE `")[1].split("`")[0]
             new = statement.split("CONVERT(0x")[1].split(" ")[0]
@@ -204,6 +210,102 @@ class DatabaseTransitionTests(unittest.TestCase):
         self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
         self.assertNotIn("DROP DATABASE", str(self.t.calls))
         self.assertNotIn("private-test-password", json.dumps(result))
+
+    def test_first_install_retry_with_uninitialized_internal_db(self):
+        for databases in ({}, {"eva_v3_0": {"tables": {}}}):
+            with self.subTest(database_exists=bool(databases)):
+                self.t = fixture(self.root, live="eva_v3_0")
+                self.t.databases = copy.deepcopy(databases)
+                result = self.t.run()
+                self.assertEqual(result["status"], "new-install-uninitialized-internal-database")
+                self.assertFalse(result["changed"])
+                self.assertFalse(result["copied"])
+                self.assertEqual(self.t.databases, databases)
+                self.assertFalse(self.root.exists())
+                self.assertEqual(self.t.identity_updates, [])
+                self.assertNotIn("CREATE DATABASE", str(self.t.calls))
+                self.assertNotIn("DROP DATABASE", str(self.t.calls))
+                # The same failed installation can be retried more than once;
+                # neither Helm revision nor the cause of the crash is relevant.
+                self.assertEqual(self.t.run(), result)
+
+    def test_empty_db_is_not_a_name_migration_or_explicit_recovery(self):
+        for name_change, source in ((True, ""), (False, "eva_v3_0")):
+            with self.subTest(name_change=name_change, source=source):
+                self.t = fixture(self.root, live="eva" if name_change else "eva_v3_0")
+                self.t.databases = {}
+                self.t.explicit_source = source
+                with self.assertRaises(MODULE.UnsafeTransition):
+                    self.t.run()
+                self.assertFalse(self.root.exists())
+
+    def test_empty_db_with_existing_identity_or_backup_remains_blocked(self):
+        self.t = fixture(self.root, live="eva_v3_0")
+        self.t.databases = {}
+        for evidence in ({"status": "present", "eva_id_hex": "4F4C44"}, {"status": "unknown"}):
+            with self.subTest(evidence=evidence["status"]):
+                self.t.license = evidence
+                with self.assertRaises(MODULE.UnsafeTransition):
+                    self.t.run()
+                self.assertEqual(self.t.databases, {})
+                self.assertFalse(self.root.exists())
+        self.t.license = {"status": "absent"}
+        self.root.mkdir()
+        backup = self.root / "previous-copy"
+        backup.mkdir()
+        (backup / "source.json").write_text('{"destination":"eva_v3_0"}')
+        before = (backup / "source.json").read_bytes()
+        with self.assertRaises(MODULE.UnsafeTransition):
+            self.t.run()
+        self.assertEqual((backup / "source.json").read_bytes(), before)
+        self.assertFalse((backup / "copy-complete.json").exists())
+        self.assertEqual(self.t.databases, {})
+
+    def test_empty_db_with_other_schema_objects_or_unknown_access_is_blocked(self):
+        self.t = fixture(self.root, live="eva_v3_0")
+        self.t.databases = {}
+        for objects in ("1", "private invalid metadata", ""):
+            with self.subTest(objects=objects):
+                self.t.user_schema_objects = objects
+                with self.assertRaises(MODULE.UnsafeTransition):
+                    self.t.run()
+        self.t.user_schema_objects = "0"
+        with patch.object(self.t, "cached_license", side_effect=MODULE.UnsafeTransition("reader failed")):
+            with self.assertRaisesRegex(MODULE.UnsafeTransition, "reader failed"):
+                self.t.run()
+        self.assertFalse(self.root.exists())
+        self.assertNotIn("CREATE DATABASE", str(self.t.calls))
+
+    def test_empty_db_with_partial_target_schema_remains_blocked(self):
+        self.t = fixture(self.root, live="eva_v3_0")
+        self.t.databases = {"eva_v3_0": {"tables": {"config": "0"}}}
+        before = copy.deepcopy(self.t.databases)
+        with self.assertRaises(MODULE.UnsafeTransition):
+            self.t.run()
+        self.assertEqual(self.t.databases, before)
+        self.assertFalse(self.root.exists())
+
+    def test_empty_selected_db_does_not_hide_custom_database(self):
+        self.t = fixture(self.root, live="eva_v3_0")
+        self.t.databases = {"customer_old": {"tables": {"config": "2", "user": "10"}}}
+        before = copy.deepcopy(self.t.databases)
+        with self.assertRaisesRegex(MODULE.UnsafeTransition, "existing schema objects"):
+            self.t.run()
+        self.assertEqual(self.t.databases, before)
+        self.assertFalse(self.root.exists())
+
+    def test_internal_database_initializes_normally_then_uses_preservation_on_retry(self):
+        self.t = fixture(self.root, live="eva_v3_0")
+        initialized = self.t.databases.pop("eva")
+        self.assertFalse(self.t.run()["changed"])
+        self.t.databases["eva_v3_0"] = copy.deepcopy(initialized)
+        before = copy.deepcopy(self.t.databases)
+        result = self.t.run()
+        self.assertNotIn("status", result)
+        self.assertFalse(result["copied"])
+        self.assertTrue(result["existing_destination_retained"])
+        self.assertEqual(self.t.databases, before)
+        self.assertTrue(result["legacy_user_csv"])
 
     def test_full_csv_round_trips_unicode_quotes_commas_and_newlines(self):
         result = self.t.run()

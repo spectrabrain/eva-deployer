@@ -69,7 +69,7 @@ func TestRunAirgapPrepareDoesNotRequireHarbor(t *testing.T) {
 		return options.Output, nil
 	}
 	output := filepath.Join(t.TempDir(), "bundle.tar.gz")
-	if err := run([]string{"airgap", "prepare", "--release", root, "--output", output, "--vllm-profile", "L40sx1", "--yes"}); err != nil {
+	if err := run([]string{"airgap", "prepare", "--release", root, "--output", output, "--vllm-profile", "L40sx1", "--target-kernel", "6.17.0-1025-oem", "--yes"}); err != nil {
 		t.Fatal(err)
 	}
 	if received.Release.Root != root || received.Output != output || received.VLLMProfile != "L40sx1" || received.DriverPackage != "nvidia-driver-580" || received.AWSCredential != credential {
@@ -87,7 +87,7 @@ func TestRunAirgapMissingCredentialDoesNotStartPreparation(t *testing.T) {
 	stdinStat = func() (os.FileInfo, error) { return os.Stat(filepath.Join(root, "release.yaml")) }
 	called := false
 	prepareAirgapBundle = func(context.Context, airgap.Options) (string, error) { called = true; return "", nil }
-	err := run([]string{"airgap", "prepare", "--release", root, "--output", filepath.Join(t.TempDir(), "bundle.tar.gz"), "--vllm-profile", "L40sx1", "--yes"})
+	err := run([]string{"airgap", "prepare", "--release", root, "--output", filepath.Join(t.TempDir(), "bundle.tar.gz"), "--vllm-profile", "L40sx1", "--target-kernel", "6.17.0-1025-oem", "--yes"})
 	if err == nil || !strings.Contains(err.Error(), "Airgap preparation") || called {
 		t.Fatalf("missing credential: error=%v called=%v", err, called)
 	}
@@ -268,6 +268,7 @@ func TestNormalizeRemoteVerifyArgsMatchesPrepareContract(t *testing.T) {
 }
 
 func TestRunRemoteVerifyForwardsResolvedReleaseWithoutBackend(t *testing.T) {
+	isolateRemoteHarborReceipt(t)
 	releaseRoot := writeRemotePublishRelease(t)
 	previous := newRemoteVerifyService
 	defer func() { newRemoteVerifyService = previous }()
@@ -455,9 +456,21 @@ func TestRemotePrepareFailsBeforeServiceWithoutManagedAWSCredentialInNonInteract
 
 func replaceRemoteService(t *testing.T, factory func() remotecommand.Service) func() {
 	t.Helper()
+	isolateRemoteHarborReceipt(t)
 	previous := newRemoteService
 	newRemoteService = factory
 	return func() { newRemoteService = previous }
+}
+
+func isolateRemoteHarborReceipt(t *testing.T) {
+	t.Helper()
+	previousHarbor, previousRelease := defaultRemoteBootstrapReceiptPath, defaultCurrentReleaseReceiptPath
+	root := t.TempDir()
+	defaultRemoteBootstrapReceiptPath = filepath.Join(root, "harbor.yaml")
+	defaultCurrentReleaseReceiptPath = filepath.Join(root, "current.yaml")
+	t.Cleanup(func() {
+		defaultRemoteBootstrapReceiptPath, defaultCurrentReleaseReceiptPath = previousHarbor, previousRelease
+	})
 }
 
 func writeRemotePublishRelease(t *testing.T) string {
@@ -624,6 +637,9 @@ func TestShellEnvironmentPrependsRuntimeAndWorkspace(t *testing.T) {
 }
 
 func TestRunRetryClonesLatestFailedOperationAndAppliesIt(t *testing.T) {
+	oldCheck := checkLocalHarborReady
+	t.Cleanup(func() { checkLocalHarborReady = oldCheck })
+	checkLocalHarborReady = func(context.Context, string) error { return nil }
 	stateRoot := t.TempDir()
 	workspaceRoot := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(workspaceRoot, "inventory"), 0o755); err != nil {

@@ -1,8 +1,5 @@
 - name: Set base install defaults
   ansible.builtin.set_fact:
-    # online(apt 모듈) 경로와 airgap(dpkg) 경로가 같은 목록을 봐야 합니다.
-    # airgap 쪽은 dpkg 로 개별 설치한 뒤 이 목록으로 결과를 검증하므로,
-    # 여기 없는 패키지는 누락돼도 드러나지 않습니다.
     base_required_packages:
       - unzip
       - curl
@@ -40,115 +37,17 @@
     - not (airgap_mode | default(false) | bool)
     - not ansible_check_mode
 
-- name: Validate base and NFS offline package bundle
-  ansible.builtin.import_tasks: validate_offline_debs.yaml
-  when:
-    - airgap_mode | default(false) | bool
-    - not ansible_check_mode
-
 - name: Install base and NFS packages from offline bundle
-  # 반드시 literal 블록(|)이어야 합니다. folded(>-) 로 쓰면 더 깊게 들여쓴 줄의 개행이
-  # 보존되어 find 의 ! -name 조건들이 각각 별도 명령으로 실행됩니다 — 제외 목록이
-  # 통째로 무시되고 libc6 / systemd 까지 설치 대상에 들어갑니다.
-  # The script is raw so bash syntax such as ${#array[@]} is not read as a Jinja
-  # comment tag; the only templated inputs arrive through the environment.
-  ansible.builtin.shell:
-    cmd: |
-      {% raw %}
-      set -uo pipefail
-      debs_dir="$EVA_BASE_DEBS_DIR"
-
-      # 실행 중인 시스템을 깨뜨릴 수 있는 패키지는 번들에 있어도 건드리지 않습니다.
-      mapfile -d '' base_offline_debs < <(
-        find "$debs_dir" \
-          -maxdepth 1 \
-          -type f \
-          -name '*.deb' \
-          ! -name 'systemd_*.deb' \
-          ! -name 'systemd-dev_*.deb' \
-          ! -name 'systemd-sysv_*.deb' \
-          ! -name 'systemd-resolved_*.deb' \
-          ! -name 'systemd-timesyncd_*.deb' \
-          ! -name 'systemd-oomd_*.deb' \
-          ! -name 'udev_*.deb' \
-          ! -name 'libsystemd-shared_*.deb' \
-          ! -name 'libsystemd0_*.deb' \
-          ! -name 'libudev1_*.deb' \
-          ! -name 'libnss-systemd_*.deb' \
-          ! -name 'libpam-systemd_*.deb' \
-          ! -name 'dpkg_*.deb' \
-          ! -name 'libc6_*.deb' \
-          -print0
-      )
-
-      if [ "${#base_offline_debs[@]}" -eq 0 ]; then
-        echo "[ERROR] $debs_dir 에 설치할 .deb 가 없습니다." >&2
-        echo "[hint]  준비 서버에서 ./scripts/download/download_offline_assets.sh 를 실행한 뒤 out/cache/ 를 옮기세요." >&2
-        exit 1
-      fi
-      echo "[info] ${#base_offline_debs[@]} 개 패키지"
-
-      pkg_installed() {
-        [ "$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null)" = "install ok installed" ]
-      }
-
-      # 이미 같은(또는 더 새) 버전이 설치된 패키지는 다시 dpkg -i 하지 않습니다. 재설치해도
-      # postinst 가 실행되어 rpcbind/nfs-server 같은 서비스를 재시작하고, 사용 중인 NFS
-      # 서버가 재시작에 실패하면(예: rpc.nfsd errno 12) hard 마운트를 쓰는 vLLM pod 와
-      # 그 마운트를 보는 명령이 무기한 멈춥니다. 더 새 버전을 번들 버전으로 내리지도 않습니다.
-      deb_needs_install() {
-        local name version arch query installed
-        name="$(dpkg-deb -f "$1" Package 2>/dev/null)" || return 0
-        version="$(dpkg-deb -f "$1" Version 2>/dev/null)" || return 0
-        arch="$(dpkg-deb -f "$1" Architecture 2>/dev/null)" || return 0
-        query="$name"
-        [ "$arch" = "all" ] || query="$name:$arch"
-        installed="$(dpkg-query -W -f='${Status}|${Version}' "$query" 2>/dev/null)" || return 0
-        [ "${installed%%|*}" = "install ok installed" ] || return 0
-        ! dpkg --compare-versions "${installed#*|}" ge "$version"
-      }
-
-      pending_debs=()
-      for deb in "${base_offline_debs[@]}"; do
-        deb_needs_install "$deb" && pending_debs+=("$deb")
-      done
-      echo "[info] 설치 필요 ${#pending_debs[@]} 개 (나머지는 같은 버전 이상 설치됨)"
-
-      if [ "${#pending_debs[@]}" -gt 0 ]; then
-        # airgap 에서는 apt 가 참조할 리포지토리가 없어 의존성 해결에 실패합니다. dpkg 로 직접
-        # 설치하되, 1차는 전부 한 번에 넘겨 dpkg 가 설치 순서를 계산하게 합니다.
-        dpkg -i "${pending_debs[@]}" || true
-
-        # 2차: 1차에서 의존성 순서 때문에 밀린 것만 개별 재시도합니다.
-        for deb in "${pending_debs[@]}"; do
-          deb_needs_install "$deb" && { dpkg -i "$deb" || true; }
-        done
-      fi
-
-      # || true 로 실패를 넘겼으니 결과는 반드시 확인해야 합니다. 여기서 멈추지 않으면
-      # nfs role 이나 한참 뒤 단계에서 엉뚱한 에러로 드러납니다.
-      missing=()
-      read -r -a required_packages <<< "$EVA_BASE_REQUIRED_PACKAGES"
-      for pkg in "${required_packages[@]}"; do
-        pkg_installed "$pkg" || missing+=("$pkg")
-      done
-
-      if [ "${#missing[@]}" -gt 0 ]; then
-        echo "[ERROR] 설치되지 않은 필수 패키지: ${missing[*]}" >&2
-        echo "[hint]  ./scripts/install/validate_offline_debs.sh $debs_dir 로 번들을 진단하고," >&2
-        echo "[hint]  준비 서버와 이 서버의 lsb_release 가 같은지 확인하세요." >&2
-        exit 1
-      fi
-      echo "[ok] 필수 패키지 확인 완료: ${required_packages[*]}"
-      {% endraw %}
+  ansible.builtin.script:
+    cmd: >-
+      install_offline_packages.sh install
+      {{ (eva_cache_root ~ '/apt/debs') | quote }}
+      {{ base_required_packages | map('quote') | join(' ') }}
   args:
     executable: /bin/bash
-  environment:
-    EVA_BASE_DEBS_DIR: "{{ eva_cache_root }}/apt/debs"
-    EVA_BASE_REQUIRED_PACKAGES: "{{ base_required_packages | join(' ') }}"
   become: true
   register: base_offline_install
-  changed_when: "'설치 필요 0 개' not in base_offline_install.stdout"
+  changed_when: "'[CHANGED]' in base_offline_install.stdout"
   when:
     - airgap_mode | default(false) | bool
     - not ansible_check_mode

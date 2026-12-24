@@ -36,7 +36,8 @@
     # Include the first large image pull and external model preparation in the wait budget.
     eva_vision_rollout_timeout: "{{ eva_vision_rollout_timeout | default('7200s') }}"
     eva_vision_progress_deadline_seconds: "{{ eva_vision_progress_deadline_seconds | default(7200) }}"
-    eva_vision_skip_startup_warmup: "{{ eva_vision_skip_startup_warmup | default(true) }}"
+    # 3.4+ owns startup and required model warmup in the image entrypoint.
+    eva_vision_skip_startup_warmup: "{{ eva_vision_skip_startup_warmup | default(eva_vision_chart_version is version('3.4.0', '<')) }}"
     eva_vision_chart_repo_url: >-
       {{ eva_vision_chart_repo_url | default(
            (eva_vision_chart_version is version('3.3.0', '>='))

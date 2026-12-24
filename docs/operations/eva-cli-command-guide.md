@@ -363,7 +363,7 @@ Local은 `eva local prepare --config FILE --yes`로 캐시·Runtime·Harbor와 �
 
 | 명령 | 역할·변경 범위 |
 | --- | --- |
-| `sudo eva airgap prepare [--release ORIGINAL_DIR] [--output FILE.tar.gz] --vllm-profile PROFILE [--driver-package PACKAGE] [--display-mode-selector FILE.zip] --yes` | 원본 Release에 맞는 오프라인 자산·Runtime을 받아 검증된 새 Local Bundle 생성; Docker pull/export 및 누락 Runtime 온라인 bootstrap |
+| `sudo eva airgap prepare [--release ORIGINAL_DIR] [--output FILE.tar.gz] --vllm-profile PROFILE --target-kernel UNAME_R [--driver-package PACKAGE] [--display-mode-selector FILE.zip] --yes` | 원본 Release에 맞는 오프라인 자산·Runtime을 받아 검증된 새 Local Bundle 생성; Docker pull/export 및 누락 Runtime 온라인 bootstrap |
 | `eva airgap prepare --help` | 지원 옵션·실행 범위 조회 |
 
 - `--release` 생략 시 Current Release를 사용한다. installer artifact를 포함한 **검증된 완전한 원본
@@ -373,16 +373,19 @@ Local은 `eva local prepare --config FILE --yes`로 캐시·Runtime·Harbor와 �
 	소유권을 사용하며 완료 후 전체 경로·디렉터리·파일명·반입용 SHA-256을 표시한다. 다른 위치나 이름은
 	`--output FILE.tar.gz`로 지정한다. 기존 파일은 덮어쓰지 않으며 같은 Release의 다른 GPU
 	profile을 준비할 때는 파일명을 따로 지정한다.
-- `--vllm-profile`, `--yes`는 필수다. profile은 `A6000x1`, `L40sx1`, `L40sx2`,
+- `--vllm-profile`, `--target-kernel`, `--yes`는 필수다. 커널은 **대상 서버에서 확인한 `uname -r`**이며
+	준비 서버의 커널을 자동 선택하지 않는다. 정확한 대상 헤더·DKMS·빌드 의존성을 포함한다.
+	profile은 `A6000x1`, `L40sx1`, `L40sx2`,
 	`PRO5000-72GBx2`, `PRO5000x3`, `PRO6000x1`, `PRO6000-MIGx4` 중 하나이며 선택한 vLLM 이미지만 받는다.
 	`L40sx2`와 `PRO5000-72GBx2`는 Agent Values 3.3.0 이상이 필요하다. 모든 profile Values가
 	포함되어도 실제 대상 GPU/MIG·설치 profile과 다르면 사용할 수 없다.
-- `--driver-package`는 선택 옵션이며 모든 profile의 기본 반입 패키지는 `nvidia-driver-580`이다.
-	GPU profile과 드라이버 패키지는 별도 선택이다. `nvidia-driver-NNN` 또는
-	`nvidia-driver-NNN-open`을 지원하며 전체 의존성 repo를 준비하고 누락을 허용하지 않는다.
-	이 옵션은 Bundle 내용만 변경하며 대상의 `gpu_driver_package` 설정을 변경하지 않는다.
-	대상의 기존 드라이버가 정상 동작하면 유지하고, 신규 오프라인 설치의 기본값도
-	`nvidia-driver-580`이다. Display Mode Selector 옵션은 특정 GPU
+- `--driver-package`의 기본값은 PRO5000/PRO6000 Blackwell에서 `nvidia-driver-580-open`,
+	그 외에서 `nvidia-driver-580`이다. Blackwell 준비는 현재 `580-open`만 허용하며 다른 branch는
+	별도 검증이 필요하다. 그 외 profile은 `nvidia-driver-NNN` 또는 `nvidia-driver-NNN-open`을
+	지원한다. 공식 Ubuntu 저장소·빈 설치 상태로 전체 필수 의존성을 준비하며 준비 서버의 드라이버는 변경하지 않는다.
+	대상의 기존 드라이버가 정상 동작하면 유지하고, 신규 오프라인 설치는 Bundle metadata를 따른다.
+	명시한 `gpu_driver_package`가 있으면 Bundle과 일치해야 한다. 기존 기반 패키지 변경이 필요한 계획은 중단한다.
+	Display Mode Selector 옵션은 특정 GPU
 	전환에 필요한 승인된 독점 배포 ZIP 입력이며 GPU/MIG 구성을 실행하지 않는다.
 - **온라인 Ubuntu 24.04 amd64에서 root(`sudo`)**로 실행한다. 동작하는 amd64 Docker daemon,
 	AWS CLI, sudo, Ubuntu·Docker·NVIDIA APT 인덱스와 package candidate가 선행 조건이다.

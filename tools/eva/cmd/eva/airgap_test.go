@@ -17,8 +17,16 @@ import (
 )
 
 func TestRunAirgapDefaultOutputFromCurrentRelease(t *testing.T) {
-	for _, existing := range []bool{false, true} {
-		t.Run(fmt.Sprintf("existing=%t", existing), func(t *testing.T) {
+	for _, tc := range []struct {
+		profile, driver string
+		existing        bool
+	}{
+		{"L40sx1", "nvidia-driver-580", false},
+		{"L40sx1", "nvidia-driver-580", true},
+		{"PRO5000-72GBx2", "nvidia-driver-580-open", false},
+		{"PRO5000-72GBx2", "nvidia-driver-580-open", true},
+	} {
+		t.Run(fmt.Sprintf("%s/existing=%t", tc.profile, tc.existing), func(t *testing.T) {
 			root := writeRemotePublishRelease(t)
 			resolved, err := release.Resolve(root)
 			if err != nil {
@@ -44,7 +52,7 @@ func TestRunAirgapDefaultOutputFromCurrentRelease(t *testing.T) {
 			t.Setenv("SUDO_USER", "")
 			filename := fmt.Sprintf("eva-airgap-bundle_3.2.0_%s_%s.tar.gz", resolved.Metadata.Platform.OS, resolved.Metadata.Platform.Arch)
 			output := filepath.Join(home, filename)
-			if existing {
+			if tc.existing {
 				if err := os.WriteFile(output, []byte("keep-existing-bundle"), 0o600); err != nil {
 					t.Fatal(err)
 				}
@@ -56,21 +64,21 @@ func TestRunAirgapDefaultOutputFromCurrentRelease(t *testing.T) {
 			}
 			prepareAirgapBundle = func(_ context.Context, options airgap.Options) (string, error) {
 				prepared = true
-				if options.Release.Root != root || options.Output != output || options.AWSCredential != credential || options.VLLMProfile != "L40sx1" || options.DriverPackage != "nvidia-driver-580" {
+				if options.Release.Root != root || options.Output != output || options.AWSCredential != credential || options.VLLMProfile != tc.profile || options.DriverPackage != tc.driver || options.TargetKernel != "6.17.0-1025-oem" {
 					t.Fatal("preparation did not receive Current Release, default output, credential, profile and default driver")
 				}
 				return options.Output, os.WriteFile(options.Output, []byte("prepared-bundle"), 0o600)
 			}
 			var runErr error
 			stdout := captureRemoteTargetStdout(t, func() error {
-				runErr = run([]string{"airgap", "prepare", "--vllm-profile", "L40sx1", "--yes"})
+				runErr = run([]string{"airgap", "prepare", "--vllm-profile", tc.profile, "--target-kernel", "6.17.0-1025-oem", "--yes"})
 				return nil
 			})
 			contents, err := os.ReadFile(output)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if existing {
+			if tc.existing {
 				if runErr == nil || !strings.Contains(runErr.Error(), output) || !strings.Contains(runErr.Error(), "--output") || validated || prepared {
 					t.Fatalf("existing default output: error=%v validated=%t prepared=%t", runErr, validated, prepared)
 				}
@@ -82,7 +90,7 @@ func TestRunAirgapDefaultOutputFromCurrentRelease(t *testing.T) {
 			if runErr != nil || !validated || !prepared || string(contents) != "prepared-bundle" {
 				t.Fatalf("default preparation: error=%v validated=%t prepared=%t", runErr, validated, prepared)
 			}
-			for _, want := range []string{"[INFO] vllm_profile=L40sx1 driver_package=nvidia-driver-580", "[INFO] bundle_output=" + output, "[OK] Bundle directory: " + home, "[OK] Bundle filename: " + filename} {
+			for _, want := range []string{"[INFO] vllm_profile=" + tc.profile + " driver_package=" + tc.driver, "[INFO] bundle_output=" + output, "[OK] Bundle directory: " + home, "[OK] Bundle filename: " + filename} {
 				if !strings.Contains(stdout, want) {
 					t.Fatalf("missing output %q in %q", want, stdout)
 				}

@@ -383,6 +383,49 @@ key로 한 번 더 감싸지 않는다. Deployer가 `ansible_host` 또는 alias 
 GPU/MIG/vLLM profile과 Release 기준 Values는 복사하지 않는다. Infra/n8n Ansible 변수는
 target의 `ansible`에 지정한다. `values.infra`/`values.n8n`은 지원하지 않는다.
 
+### 선택형 n8n Traefik 하위 경로
+
+기본값 `n8n_traefik_enabled: false`는 기존 NodePort URL·포트 `30678`을 유지한다.
+이미 EVA를 공개하는 Traefik listener가 있다면 다음 변수를 target의 `ansible`에 추가한다.
+기존 `components.n8n: true`도 필요하다.
+
+```yaml
+targets:
+  server-a:
+    ansible:
+      n8n_traefik_enabled: true
+      n8n_public_host: 192.0.2.10
+      n8n_traefik_port: 32010
+      n8n_path: /n8n/
+      n8n_proxy_hops: 1
+      # 생략하면 eva-app/eva-app Ingress에서 단일 entrypoint를 읽는다.
+      # n8n_traefik_entrypoint: eva-h-32010
+```
+
+공개 주소는 `http://192.0.2.10:32010/n8n/`이다. 기존 Traefik Service·Deployment·EVA Ingress를
+수정하지 않고 n8n namespace에 관리형 Ingress와 slash/strip Middleware만 추가한다.
+listener·Middleware CRD·단일 entrypoint의 실제 포트 매핑을 확인하고 server dry-run이
+성공해야 적용한다. 이름이 같은 운영자 관리 리소스는 덮어쓰지 않는다.
+같은 하위 경로를 공개하는 수동 Ingress가 있으면 중복 라우팅을 만들지 않고 중단한다.
+수동 절차를 이미 적용했다면 해당 경로의 전환을 별도로 승인·정리한 뒤 활성화한다.
+
+`N8N_PATH`, `N8N_EDITOR_BASE_URL`, `WEBHOOK_URL`, `N8N_PROXY_HOPS`와 설치 중 REST API URL에
+동일한 경로·프록시 포트를 반영한다. 내부 `5678`과 `/healthz` probe는 유지한다.
+현재 고정 n8n `2.32.7`에는 `WEBHOOK_URL`을 사용한다(공식 문서의 새 `N8N_WEBHOOK_URL` 명칭은
+2.35.0 이후 기준이다). `n8n_api_host`는 설치 서버에서 접근 가능한 주소로 별도 지정할 수 있다.
+HTTPS는 `n8n_protocol: https`, 실제 HTTPS listener 포트·entrypoint 및 n8n namespace의
+기존 `n8n_traefik_tls_secret`을 명시한다. 인증서와 listener를 자동 생성하지 않는다.
+
+활성화 시 n8n Pod가 rollout되지만 PVC·DB·workflow는 삭제하거나 초기화하지 않는다.
+NodePort Service는 유지되나 UI·Webhook의 기준 주소는 프록시 URL로 변경되므로 외부 시스템에
+저장된 기존 Webhook URL은 운영자가 변경해야 한다. 다시 `false`로 설치하면 Deployer가 관리하는
+proxy 리소스만 제거하고 기존 NodePort URL로 되돌린다. 수동 Ingress/Middleware는 삭제하지 않는다.
+반입 패키지 안전성 변경과는 별도의 선택형 기능이다.
+
+실제 환경에서 로그인·새로고침·workflow 저장·폴더 이동·실행 상태 및 Webhook 응답을 검증한다.
+n8n 공식 문서는 하위 경로와 reverse proxy 조합의 폴더 탐색 제약을 안내하므로 경로만으로
+전체 UI 호환성을 보장하지 않는다. 수동 절차의 리소스 이름과 제품 관리 리소스 이름은 다르다.
+
 ## 내부 생성과 재시도
 
 `install`, `plan`, `preflight argocd`, `workspace validate|show|env|ansible-vars`에

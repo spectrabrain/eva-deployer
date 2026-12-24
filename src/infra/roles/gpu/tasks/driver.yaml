@@ -28,7 +28,8 @@
 
 - name: Set offline NVIDIA driver parameters
   ansible.builtin.set_fact:
-    gpu_driver_package: "{{ gpu_driver_package | default('nvidia-driver-580') }}"
+    # Empty means use the verified Bundle metadata, not a second unrelated default.
+    gpu_driver_package: "{{ gpu_driver_package | default('') }}"
     gpu_driver_repo_tar_path: "{{ gpu_driver_repo_tar_path | default(eva_cache_root ~ '/nvidia/nvidia-driver-repo.tar.gz') }}"
     gpu_driver_repo_remote_dir: "{{ gpu_driver_repo_remote_dir | default('/opt/eva-offline/nvidia-driver-repo') }}"
   changed_when: false
@@ -91,23 +92,38 @@
     - gpu_nvidia_smi_check.rc != 0
     - airgap_mode | default(false) | bool
 
-- name: Configure offline NVIDIA apt source
+- name: Create offline GPU installer directory
+  ansible.builtin.file:
+    path: /opt/eva-offline/gpu-installers
+    state: directory
+    mode: '0755'
+  when:
+    - not ansible_check_mode
+    - gpu_nvidia_smi_check.rc != 0
+    - airgap_mode | default(false) | bool
+
+- name: Copy isolated offline GPU installers
   ansible.builtin.copy:
-    dest: /etc/apt/sources.list.d/eva-nvidia-offline.list
-    mode: "0644"
-    content: |
-      deb [trusted=yes] file:{{ gpu_driver_repo_remote_dir }} ./
+    src: "{{ item }}"
+    dest: "/opt/eva-offline/gpu-installers/{{ item }}"
+    mode: '0700'
+  loop:
+    - install_cuda_offline.sh
+    - install_driver_offline.sh
   when:
     - not ansible_check_mode
     - gpu_nvidia_smi_check.rc != 0
     - airgap_mode | default(false) | bool
 
 - name: Install NVIDIA driver from offline repository
-  ansible.builtin.apt:
-    name: "{{ gpu_driver_package }}"
-    state: present
-    update_cache: true
-  register: gpu_nvidia_driver_install
+  ansible.builtin.command:
+    argv:
+      - /bin/bash
+      - /opt/eva-offline/gpu-installers/install_driver_offline.sh
+      - "{{ gpu_driver_repo_remote_dir }}"
+      - "{{ gpu_driver_package }}"
+  register: gpu_nvidia_driver_offline_install
+  changed_when: "'[CHANGED]' in gpu_nvidia_driver_offline_install.stdout"
   when:
     - not ansible_check_mode
     - gpu_nvidia_smi_check.rc != 0
@@ -119,8 +135,7 @@
       NVIDIA GPU driver installation has been applied.
       A system reboot is recommended before continuing workload setup.
   when:
-    - gpu_nvidia_driver_install is defined
-    - gpu_nvidia_driver_install is changed
+    - (gpu_nvidia_driver_install is defined and gpu_nvidia_driver_install is changed) or (gpu_nvidia_driver_offline_install is defined and gpu_nvidia_driver_offline_install is changed)
 
 - name: Stop installation until reboot after NVIDIA driver install
   ansible.builtin.fail:
@@ -128,13 +143,12 @@
       EVA_GPU_REBOOT_REQUIRED: NVIDIA driver를 설치했습니다. 이 대상 서버를 재부팅한 뒤
       같은 eva install 또는 eva preflight gpu 명령을 다시 실행하세요.
   when:
-    - gpu_nvidia_driver_install is defined
-    - gpu_nvidia_driver_install is changed
+    - (gpu_nvidia_driver_install is defined and gpu_nvidia_driver_install is changed) or (gpu_nvidia_driver_offline_install is defined and gpu_nvidia_driver_offline_install is changed)
 
 - name: Collect installed NVIDIA driver packages for hold
   ansible.builtin.shell: |
     set -o pipefail
-    dpkg -l | awk '/^ii/ && $2 ~ /^(nvidia-driver-|nvidia-dkms-|nvidia-kernel-|linux-modules-nvidia-)/ {print $2}' | sort -u
+    dpkg -l | awk '/^ii/ && ($2 ~ /^(nvidia-driver-|nvidia-dkms-|nvidia-kernel-|nvidia-utils-|nvidia-compute-utils-|linux-modules-nvidia-|xserver-xorg-video-nvidia-)/ || ($2 ~ /^libnvidia-/ && $2 !~ /^libnvidia-container/)) {print $2}' | sort -u
   args:
     executable: /bin/bash
   register: gpu_nvidia_driver_packages_for_hold

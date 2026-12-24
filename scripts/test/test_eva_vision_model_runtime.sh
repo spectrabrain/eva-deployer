@@ -585,7 +585,7 @@ with tempfile.TemporaryDirectory(prefix="eva-vision-runtime-test-") as temporary
                 pod = deployment["spec"]["template"]["spec"]
                 container = pod["containers"][0]
                 assert container["image"] == resolved["image"]["repository"] + ":" + resolved["image"]["tag"]
-                assert 'exec /app/scripts/docker-entrypoint.sh "$@"' in container["command"][2]
+                assert 'exec "$runtime_dir/docker-entrypoint.sh" "$@"' in container["command"][2]
                 assert container["args"] == ["--log-profile", "prod", "--foreground"]
                 runtime_env = {item["name"]: item for item in container["env"]}
                 assert runtime_env["MODEL_SOURCE"]["value"] == selected

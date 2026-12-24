@@ -53,6 +53,23 @@ func recoverLocalHarbor(ctx context.Context, registry, protocol string) (bool, e
 	return r.recover(ctx, registry, protocol)
 }
 
+// EnsureLocalHarborReady is installation-time verification, not preparation:
+// never install Harbor/Docker, rewrite daemon settings or republish images.
+func EnsureLocalHarborReady(ctx context.Context, registry string) error {
+	return NewBootstrapService().ensureLocalHarborReady(ctx, registry)
+}
+
+func (s BootstrapService) ensureLocalHarborReady(ctx context.Context, registry string) error {
+	_, present, err := s.detectHarbor(ctx, registry, "")
+	if err != nil {
+		return err
+	}
+	if !present {
+		return errors.New("Local Harbor is unavailable; complete local prepare or recover the original Harbor (no reinstall/data deletion)")
+	}
+	return nil
+}
+
 func localHarborIPs(ctx context.Context, host string) ([]net.IP, error) {
 	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 	if err != nil {
@@ -224,10 +241,14 @@ func (c harborRecoveryContainer) exposes(port string, ips []net.IP) bool {
 
 func (c harborRecoveryContainer) syslogStartFailed() bool {
 	address := c.Log.Config["syslog-address"]
+	// localhost may have resolved to IPv6 while the log collector was not yet
+	// ready. Probe the actual logger before retrying the original container once.
+	loopbackFailure := strings.Contains(c.State.Error, "127.0.0.1:1514") ||
+		(address == "tcp://localhost:1514" && strings.Contains(c.State.Error, "[::1]:1514"))
 	return !c.State.Running && slices.Contains([]string{"created", "exited"}, c.State.Status) &&
 		c.Log.Type == "syslog" && (address == "tcp://127.0.0.1:1514" || address == "tcp://localhost:1514") &&
 		strings.Contains(c.State.Error, "failed to initialize logging driver") &&
-		strings.Contains(c.State.Error, "127.0.0.1:1514") && strings.Contains(c.State.Error, "connection refused")
+		loopbackFailure && strings.Contains(c.State.Error, "connection refused")
 }
 
 func waitHarborLogger(ctx context.Context, address string) error {

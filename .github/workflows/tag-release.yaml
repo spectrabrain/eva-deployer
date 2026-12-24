@@ -106,6 +106,14 @@ jobs:
       - name: Test automatic APT repository repair during installation
         run: python3 scripts/test/test_apt_repository_install.py
 
+      - name: Test airgap GPU package preparation and replay safety
+        run: |
+          bash scripts/test/test_driver_repo_preparation.sh
+          bash scripts/test/test_driver_offline_safety.sh
+          bash scripts/test/test_container_toolkit_offline.sh
+          bash scripts/test/test_cuda_offline_safety.sh
+          bash scripts/test/test_cuda_offline_archive_paths.sh
+
       - name: Test EVA App values contract
         run: |
           python3 scripts/test/test_eva_app_database_transition.py

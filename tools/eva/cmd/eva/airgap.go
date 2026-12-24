@@ -34,7 +34,8 @@ func runAirgap(args []string) error {
 	input := flags.String("release", "", "verified original Release directory; defaults to Current Release")
 	output := flags.String("output", "", "new Bundle archive path (.tar.gz); defaults to the invoking user's home, never overwritten")
 	profile := flags.String("vllm-profile", "", "A6000x1|L40sx1|L40sx2|PRO5000-72GBx2|PRO5000x3|PRO6000x1|PRO6000-MIGx4")
-	driver := flags.String("driver-package", "nvidia-driver-580", "NVIDIA driver package to include in the Bundle; defaults to nvidia-driver-580 for all profiles")
+	driver := flags.String("driver-package", "", "NVIDIA package; defaults to 580-open for Blackwell PRO profiles, 580 otherwise")
+	kernel := flags.String("target-kernel", "", "required: exact target server uname -r, used to download matching DKMS headers")
 	display := flags.String("display-mode-selector", "", "approved NVIDIA Display Mode Selector zip (optional)")
 	yes := flags.Bool("yes", false, "approve downloads, Docker pulls and missing Runtime online bootstrap")
 	if err := flags.Parse(args[1:]); err != nil {
@@ -46,7 +47,10 @@ func runAirgap(args []string) error {
 	if !*yes {
 		return errors.New("airgap prepare requires --yes; it downloads assets, pulls/exports images and bootstraps a missing managed Runtime; it does not deploy Harbor or alter Docker daemon settings")
 	}
-	options := airgap.Options{Output: *output, VLLMProfile: *profile, DriverPackage: *driver, DisplayModeSelector: *display, Stdout: os.Stdout}
+	if *driver == "" {
+		*driver = airgap.DefaultDriverPackage(*profile)
+	}
+	options := airgap.Options{Output: *output, VLLMProfile: *profile, DriverPackage: *driver, TargetKernel: *kernel, DisplayModeSelector: *display, Stdout: os.Stdout}
 	if release.IsArchiveInput(*input) {
 		return errors.New("airgap prepare requires an original Release directory, not a Bundle archive")
 	}
@@ -73,6 +77,7 @@ func runAirgap(args []string) error {
 	}
 	printSelectedRelease(options.Release, selected.Source)
 	fmt.Printf("[INFO] vllm_profile=%s driver_package=%s\n", options.VLLMProfile, options.DriverPackage)
+	fmt.Printf("[INFO] target_kernel=%s\n", options.TargetKernel)
 	fmt.Printf("[INFO] bundle_output=%s\n", options.Output)
 	credential, err := resolvePreparationAWSCredential(context.Background(), "Airgap")
 	if err != nil {
@@ -94,9 +99,10 @@ func runAirgap(args []string) error {
 }
 
 func airgapUsage() {
-	fmt.Println("Usage: eva airgap prepare [--release PATH] [--output FILE.tar.gz] --vllm-profile PROFILE [--driver-package PACKAGE] [--display-mode-selector FILE.zip] --yes")
+	fmt.Println("Usage: eva airgap prepare [--release PATH] [--output FILE.tar.gz] --vllm-profile PROFILE --target-kernel UNAME_R [--driver-package PACKAGE] [--display-mode-selector FILE.zip] --yes")
 	fmt.Println("Defaults to Current Release and ~/eva-airgap-bundle_<version>_<os>_<arch>.tar.gz; sudo uses the invoking user's home.")
-	fmt.Println("--driver-package is optional and defaults to nvidia-driver-580 for all profiles; it selects Bundle contents, not the target's installation setting.")
+	fmt.Println("--driver-package defaults to nvidia-driver-580-open for Blackwell PRO5000/PRO6000, nvidia-driver-580 otherwise. This Release supports Blackwell with 580-open only.")
+	fmt.Println("--target-kernel must match the target's uname -r; Bundle includes exact headers and DKMS build prerequisites, never a new kernel image.")
 	fmt.Println("Prepares a verified Local Airgap Bundle on an online Ubuntu 24.04 amd64 host with sudo, Docker, AWS CLI and apt repositories.")
 	fmt.Println("Downloads Infra/App/IAM/Agent/Vision/Dock assets, n8n image, selected vLLM profile, models and Harbor Qdrant snapshots.")
 	fmt.Println("Does not deploy Harbor, publish images/snapshots, configure MIG or install the GPU driver on the preparation host.")

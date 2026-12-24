@@ -315,6 +315,12 @@ Vision 모델은 컨테이너 이미지와 별도로 S3에서 공급됩니다. `
 - 첫 설치에는 모델 다운로드·준비 시간이 필요합니다. 모델과 준비 파일을 저장할 디스크 공간을 확보합니다.
 - 모델 캐시는 기본 `20Gi`이며 필요하면 `values.vision.modelCache.size`로 조정합니다.
   **업그레이드·재시도에서 모델 PVC를 삭제하지 않습니다.**
+- Vision 차트 3.4.0 이상은 기본적으로 이미지의 ENTRYPOINT와 모델 warmup을 유지합니다.
+  이전 배포 도구에서 `eva-vision-entrypoint: line 1: /app/scripts/docker-entrypoint.sh: No such file or directory`
+  오류가 발생하면 설치 설정의 `targets.<대상>.ansible` 아래에
+  `eva_vision_skip_startup_warmup: false`를 추가한 뒤
+  `sudo eva install --config /실제/경로/eva-install.yaml --component vision --yes`로 재설치합니다.
+  warmup 생략을 명시한 기존 설정은 `false`로 바꾸거나 삭제해 이미지의 필수 모델 준비 절차를 실행합니다.
 
 ## 6. 인증서 파일 준비 (서버 설치)
 

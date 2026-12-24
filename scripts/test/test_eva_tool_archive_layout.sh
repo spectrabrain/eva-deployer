@@ -27,6 +27,7 @@ tool_notice_paths=(
 )
 
 remote_backend_paths=(
+  scripts/download/build_cuda_toolkit_repo.sh
   scripts/download/build_nvidia_driver_repo.sh
   scripts/download/download_ansible_wheels.sh
   scripts/download/download_display_mode_selector.sh
@@ -54,6 +55,7 @@ remote_backend_paths=(
 )
 
 remote_backend_shell_paths=(
+  scripts/download/build_cuda_toolkit_repo.sh
   scripts/download/build_nvidia_driver_repo.sh
   scripts/download/download_ansible_wheels.sh
   scripts/download/download_display_mode_selector.sh

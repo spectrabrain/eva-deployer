@@ -75,7 +75,7 @@
       Before=k3s.service k3s-agent.service nvidia-cdi-refresh.service display-manager.service
       [Service]
       Type=oneshot
-      ExecStart=/usr/bin/python3 /usr/local/libexec/eva-gpu-prepare.py --model-map /etc/eva/gpu-mig-models.json --apply --gpu-uuid {{ eva_gpu_state.gpu.uuid }}
+      ExecStart=/usr/bin/python3 /usr/local/libexec/eva-gpu-prepare.py --model-map /etc/eva/gpu-mig-models.json --apply --gpu-uuid {{ eva_gpu_state.gpu.uuid }} --mig-profile {{ eva_gpu_state.profile }}
       RemainAfterExit=yes
       [Install]
       WantedBy=multi-user.target

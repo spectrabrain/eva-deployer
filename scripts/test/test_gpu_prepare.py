@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,10 +23,11 @@ MODEL_MAP = {"NVIDIA RTX PRO 6000 Blackwell": {"gpu_mig_mig_profile_id": "67", "
 
 
 class Device:
-    def __init__(self, mode="Enabled", profiles=(), ci=(), names=None):
+    def __init__(self, mode="Enabled", profiles=(), ci=(), names=None, slice_name="1g.24gb"):
         self.mode = mode
         self.profiles = list(profiles)
         self.ci = list(ci)
+        self.slice_name = slice_name
         self.names = names or ["NVIDIA RTX PRO 6000 Blackwell"]
         self.busy = False
         self.pending_reboot = False
@@ -40,9 +42,9 @@ class Device:
             if "--query-gpu=index,uuid,name,mig.mode.current,display_mode" in args:
                 stdout = "\n".join(f"{index}, GPU-{index}, {name}, {self.mode}, {self.display}" for index, name in enumerate(self.names))
             elif "-lgi" in args:
-                stdout = "\n".join(f"| 0 MIG 2g.24gb {profile} {index} {index * 2}:2 |" for index, profile in enumerate(self.profiles))
+                stdout = "\n".join(f"| 0 MIG {self.slice_name} {profile} {index} {index * 3}:3 |" for index, profile in enumerate(self.profiles))
             elif "-lci" in args:
-                stdout = "\n".join(f"| 0 {index} MIG 2g.24gb 0 0 0:2 |" for index in self.ci)
+                stdout = "\n".join(f"| 0 {index} MIG {self.slice_name} 0 0 0:3 |" for index in self.ci)
             elif "--query-compute-apps=gpu_uuid,pid" in args:
                 stdout = "GPU-0, 4321" if self.busy else ""
             elif "-mig" in args:
@@ -82,6 +84,36 @@ class GPUPreparationTests(unittest.TestCase):
         self.assertFalse(result["changed"])
         self.assertEqual(device.mutations, [])
 
+    def test_equivalent_slices_are_reused_whatever_their_profile_id(self):
+        for profile, slice_name in (("14", "1g.24gb"), ("67", "1g.24gb-me"), ("47", "1g.24gb+gfx")):
+            device = Device(profiles=[profile] * 4, ci=range(4), slice_name=slice_name)
+            device.busy = True
+            result = self.apply(device, agent=True)
+            self.assertTrue(result["ready"])
+            self.assertFalse(result["changed"])
+            self.assertEqual(result["profile"], profile)
+            self.assertEqual(device.mutations, [])
+
+    def test_boot_unit_recreates_the_profile_that_was_in_use(self):
+        # Run the real unit command: slices are gone after a reboot, and the
+        # Release default (67) must not replace the profile the server used.
+        tasks = yaml.safe_load((ROOT / "src/infra/roles/gpu_prepare/tasks/prepare.yaml").read_text(encoding="utf-8"))
+        unit = next(task for task in tasks if task["name"] == "Ensure MIG survives target reboot")
+        command = next(line for line in unit["ansible.builtin.copy"]["content"].splitlines() if line.startswith("ExecStart="))
+        installed = self.apply(Device(profiles=["14"] * 4, ci=range(4)))
+        command = command.replace("{{ eva_gpu_state.gpu.uuid }}", installed["gpu"]["uuid"])
+        command = command.replace("{{ eva_gpu_state.profile }}", installed["profile"])
+        self.assertNotIn("{{", command)
+        device = Device()
+        with tempfile.TemporaryDirectory() as directory:
+            model_map = pathlib.Path(directory) / "models.json"
+            model_map.write_text(json.dumps(MODEL_MAP))
+            arguments = [str(model_map) if word == "/etc/eva/gpu-mig-models.json" else word for word in shlex.split(command)[1:]]
+            with patch.object(gpu, "run", device.run), patch.object(sys, "argv", arguments), patch("builtins.print"):
+                self.assertEqual(gpu.main(), 0)
+        self.assertEqual(device.profiles, ["14"] * 4)
+        self.assertEqual(len(device.mutations), 1)
+
     def test_fresh_gpu_enables_mig_and_creates_four_slices(self):
         device = Device(mode="Disabled")
         result = self.apply(device, agent=True)
@@ -105,8 +137,10 @@ class GPUPreparationTests(unittest.TestCase):
         self.assertEqual(sorted(device.ci), list(range(4)))
 
     def test_conflicting_or_partial_gpu_partition_is_preserved(self):
-        for profiles in (["67"], ["73"] * 4, ["67", "67", "73", "67"]):
-            device = Device(profiles=profiles)
+        for profiles, slice_name in ((["67"], "1g.24gb-me"), (["14"] * 3, "1g.24gb"),
+                                     (["5"] * 4, "2g.48gb"), (["5"] * 4, "1g.240gb"),
+                                     (["67", "67", "14", "67"], "1g.24gb")):
+            device = Device(profiles=profiles, slice_name=slice_name)
             with self.assertRaisesRegex(gpu.PreparationError, "Existing MIG layout"):
                 self.apply(device)
             self.assertEqual(device.mutations, [])

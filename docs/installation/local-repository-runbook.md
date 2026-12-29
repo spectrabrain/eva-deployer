@@ -470,7 +470,8 @@ HTTP Harbor 주소를 Docker 전송 설정에 추가할 때는 Docker가 재시�
 Agent/Vision을 선택하면 `eva install`이 GPU 상태를 확인하고 필요한 구성을 적용합니다.
 RTX PRO 6000 1장은 `eva install configure`에서 MIG 사용 여부를 선택합니다.
 `targets.<target>.ansible.eva_gpu_mig_enabled: false`이면 전체 GPU를 재사용하고,
-`true`이면 `PRO6000-MIGx4`에 맞춰 MIG 4개를 구성합니다. 이미 맞는 구성은 재사용합니다.
+`true`이면 `PRO6000-MIGx4`에 맞춰 MIG 4개를 구성합니다. 같은 종류의 `1g.24gb` 4개가 이미 있으면
+프로파일 ID와 관계없이 재사용하고, 재부팅 후에도 같은 ID로 복원합니다.
 `A6000x1`, `L40sx1`, `L40sx2`, `PRO5000-72GBx2`, `PRO5000x3`에는 MIG를 적용하지 않습니다.
 Agent는 1절에서 준비한 Bundle profile과 대상 구성이 같아야 합니다.
 

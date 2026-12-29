@@ -52,9 +52,9 @@ def instances(gpu):
     gpu_instances = []
     compute_instances = []
     for line in gi.stdout.splitlines():
-        match = re.fullmatch(r"\|\s*(\d+)\s+MIG\s+\S+\s+(\d+)\s+(\d+)\s+(\d+):(\d+)\s*\|", line.strip())
+        match = re.fullmatch(r"\|\s*(\d+)\s+MIG\s+(\S+)\s+(\d+)\s+(\d+)\s+(\d+):(\d+)\s*\|", line.strip())
         if match and match[1] == gpu:
-            gpu_instances.append({"profile": match[2], "id": match[3]})
+            gpu_instances.append({"name": match[2], "profile": match[3], "id": match[4]})
         elif re.match(r"\|\s*\d+\s+MIG", line):
             raise PreparationError("Cannot parse MIG GPU instance row: " + line)
     for line in ci.stdout.splitlines():
@@ -66,7 +66,19 @@ def instances(gpu):
     return gpu_instances, compute_instances
 
 
-def inspect(model_map, agent=False, expected_uuid="", mig_enabled=None):
+def reusable_layout(gpu_instances, profile):
+    """Accept four identical 24GB slices, whichever profile ID created them.
+
+    1g.24gb, 1g.24gb-me and 1g.24gb+gfx have different IDs but the same size.
+    A mixed layout is rejected because k3s would expose several resource names.
+    """
+    return (len(gpu_instances) == 4
+            and len({(item["name"], item["profile"]) for item in gpu_instances}) == 1
+            and (gpu_instances[0]["profile"] == profile
+                 or re.fullmatch(r"1g\.24gb([+-]\S+)?", gpu_instances[0]["name"]) is not None))
+
+
+def inspect(model_map, agent=False, expected_uuid="", mig_enabled=None, saved_profile=""):
     gpus = inventory()
     names = [gpu["name"] for gpu in gpus]
     model = model_map.get(names[0], {}) if len(gpus) == 1 else {}
@@ -99,14 +111,19 @@ def inspect(model_map, agent=False, expected_uuid="", mig_enabled=None):
     gpu = gpus[0]
     if expected_uuid and gpu["uuid"] != expected_uuid:
         raise PreparationError("GPU UUID changed; refusing to apply the saved MIG configuration to another GPU")
-    profile = str(model["gpu_mig_mig_profile_id"])
+    # Instances vanish on reboot, so the boot unit passes the profile that was in
+    # use. Recreating the Release default could change the k3s resource name.
+    profile = str(saved_profile or model["gpu_mig_mig_profile_id"])
     if not profile.isdigit():
-        raise PreparationError("Invalid MIG profile in the Release model map")
+        raise PreparationError("Invalid MIG profile ID: " + profile)
     gi, ci = instances(gpu["index"]) if gpu["mode"] == "Enabled" else ([], [])
     # A fresh GPU has zero instances. Partial/different GI layouts require an
     # operator decision rather than deleting or replacing running partitions.
-    if gi and (len(gi) != 4 or any(item["profile"] != profile for item in gi)):
-        raise PreparationError("Existing MIG layout differs from PRO6000-MIGx4 (profile " + profile + " x4). Existing partitions were preserved.")
+    if gi and not reusable_layout(gi, profile):
+        found = ", ".join(item["name"] + " (profile " + item["profile"] + ")" for item in gi)
+        raise PreparationError("Existing MIG layout differs from PRO6000-MIGx4 (four identical 1g.24gb instances); detected " + found + ". Existing partitions were preserved.")
+    if gi:
+        profile = gi[0]["profile"]
     gi_ids = {item["id"] for item in gi}
     if any(item["gi"] not in gi_ids or item["profile"] != "0" for item in ci) or len({item["gi"] for item in ci}) != len(ci):
         raise PreparationError("Existing MIG compute instances differ from the required full compute slices; existing partitions were preserved.")
@@ -116,8 +133,8 @@ def inspect(model_map, agent=False, expected_uuid="", mig_enabled=None):
             "gpu": gpu, "profile": profile, "gpu_instances": gi, "compute_instances": ci}
 
 
-def apply(model_map, selector="", agent=False, expected_uuid="", mig_enabled=None):
-    state = inspect(model_map, agent, expected_uuid, mig_enabled)
+def apply(model_map, selector="", agent=False, expected_uuid="", mig_enabled=None, saved_profile=""):
+    state = inspect(model_map, agent, expected_uuid, mig_enabled, saved_profile)
     if state["ready"]:
         return state
     gpu = state["gpu"]
@@ -144,7 +161,7 @@ def apply(model_map, selector="", agent=False, expected_uuid="", mig_enabled=Non
         if current["mode"] != "Enabled":
             raise PreparationError("EVA_GPU_REBOOT_REQUIRED: MIG enable did not become active. Stop GPU clients, reboot this target if requested by the driver, and rerun the same command. " + enabled.stdout + enabled.stderr)
     # Reinspect after mode changes, so a conflicting layout can never be reset.
-    state = inspect(model_map, agent, expected_uuid)
+    state = inspect(model_map, agent, expected_uuid, saved_profile=saved_profile)
     if not state["gpu_instances"]:
         run("nvidia-smi", "mig", "-i", gpu["index"], "-cgi", ",".join([state["profile"]] * 4), "-C")
     else:
@@ -152,7 +169,7 @@ def apply(model_map, selector="", agent=False, expected_uuid="", mig_enabled=Non
         for item in state["gpu_instances"]:
             if item["id"] not in existing:
                 run("nvidia-smi", "mig", "-i", gpu["index"], "-gi", item["id"], "-cci", "0")
-    final = inspect(model_map, agent, expected_uuid)
+    final = inspect(model_map, agent, expected_uuid, saved_profile=saved_profile)
     if not final["ready"]:
         raise PreparationError("MIG configuration is incomplete. Inspect the target GPU and rerun eva preflight gpu; existing instances were preserved.")
     final["changed"] = True
@@ -207,6 +224,7 @@ def main():
     parser.add_argument("--mig", choices=("auto", "enabled", "disabled"), default="auto")
     parser.add_argument("--selector", default="")
     parser.add_argument("--gpu-uuid", default="")
+    parser.add_argument("--mig-profile", default="", help="Profile ID to recreate when no MIG instances exist")
     parser.add_argument("--reconcile-k3s", action="store_true")
     parser.add_argument("--require-k3s", action="store_true")
     args = parser.parse_args()
@@ -216,7 +234,7 @@ def main():
         else:
             model_map = json.loads(pathlib.Path(args.model_map).read_text())
             mig_enabled = {"auto": None, "enabled": True, "disabled": False}[args.mig]
-            result = apply(model_map, args.selector, args.agent, args.gpu_uuid, mig_enabled) if args.apply else inspect(model_map, args.agent, args.gpu_uuid, mig_enabled)
+            result = apply(model_map, args.selector, args.agent, args.gpu_uuid, mig_enabled, args.mig_profile) if args.apply else inspect(model_map, args.agent, args.gpu_uuid, mig_enabled, args.mig_profile)
         print(json.dumps(result))
     except (PreparationError, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         print(str(error), file=sys.stderr)
